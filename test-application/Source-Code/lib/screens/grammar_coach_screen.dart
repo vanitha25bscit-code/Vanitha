@@ -5,6 +5,7 @@ import '../services/progress_repository.dart';
 import '../services/voice_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/design_elements.dart';
+import 'grammar_lessons_screen.dart';
 
 /// Clean AI Grammar Correction screen with simple English explanations,
 /// corrected sentences, mic input, and audio playback.
@@ -108,6 +109,24 @@ class _GrammarCoachScreenState extends State<GrammarCoachScreen> {
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('AI Grammar Coach'),
+        actions: [
+          TextButton.icon(
+            key: const ValueKey('grammar_open_lessons_button'),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => GrammarLessonsScreen(
+                    repository: widget.repository,
+                    ttsController: widget.ttsController,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.menu_book_outlined, size: 18),
+            label: const Text('Lessons'),
+          ),
+          const SizedBox(width: 6),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
