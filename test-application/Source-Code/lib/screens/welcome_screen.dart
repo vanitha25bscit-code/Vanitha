@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import 'login_screen.dart';
+import 'onboarding_screen.dart';
 import 'signup_screen.dart';
 
 /// Simple welcome screen displaying the CalloraLang logo, app name, and
@@ -110,6 +111,18 @@ class WelcomeScreen extends StatelessWidget {
                     key: const ValueKey('welcome_guest_button'),
                     onPressed: () => authService.continueAsGuest(),
                     child: const Text('Continue as Guest'),
+                  ),
+                  TextButton(
+                    key: const ValueKey('welcome_onboarding_button'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              OnboardingScreen(authService: authService),
+                        ),
+                      );
+                    },
+                    child: const Text('Explore Features'),
                   ),
                 ],
               ),
