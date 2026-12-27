@@ -8,6 +8,7 @@ import '../services/conversation_ai_service.dart';
 import '../services/progress_repository.dart';
 import '../services/voice_service.dart';
 import '../theme/app_theme.dart';
+import 'beginner_qa_screen.dart';
 import 'call_simulator_screen.dart';
 import 'conversation_history_screen.dart';
 import 'home_screen.dart';
@@ -138,6 +139,15 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Future<void> _openBeginnerQa() {
+    return _pushGuarded(
+      BeginnerQaScreen(
+        repository: widget.repository,
+        ttsController: widget.ttsController,
+      ),
+    );
+  }
+
   Future<void> _openSpeakingPractice() {
     final targets = allCurriculumPhrases
         .map(
@@ -226,6 +236,7 @@ class _AppShellState extends State<AppShell> {
             onViewProgress: () => _selectTab(4),
             onOpenVocabulary: _openVocabulary,
             onOpenSpeakingPractice: _openSpeakingPractice,
+            onOpenBeginnerQa: _openBeginnerQa,
             onOpenProfile: _openProfileSettings,
             onOpenTopic: _openTopic,
           ),

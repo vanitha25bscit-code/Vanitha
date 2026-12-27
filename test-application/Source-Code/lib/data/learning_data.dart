@@ -337,3 +337,209 @@ const List<String> commonSentenceCategories = [
   'Shopping',
   'Daily Life',
 ];
+
+/// A single simple question-and-answer pair for beginner English learners.
+@immutable
+class BeginnerQAPair {
+  const BeginnerQAPair({
+    required this.question,
+    required this.answer,
+  });
+
+  final String question;
+  final String answer;
+}
+
+/// A short everyday beginner conversation grouped by situation.
+@immutable
+class BeginnerConversationTopic {
+  const BeginnerConversationTopic({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.tip,
+    required this.pairs,
+  });
+
+  final String id;
+  final String title;
+  final String category;
+  final String tip;
+  final List<BeginnerQAPair> pairs;
+}
+
+/// Everyday beginner English conversations with simple questions and answers.
+const List<BeginnerConversationTopic> beginnerDailyConversations = [
+  BeginnerConversationTopic(
+    id: 'qa_greetings',
+    title: 'Morning Greetings',
+    category: 'Greetings',
+    tip: 'Smile and keep your greeting short and warm.',
+    pairs: [
+      BeginnerQAPair(
+        question: 'Good morning! How are you today?',
+        answer: 'Good morning! I am doing well, thank you. How about you?',
+      ),
+      BeginnerQAPair(
+        question: 'Did you sleep well last night?',
+        answer: 'Yes, I slept very well. I feel fresh today.',
+      ),
+      BeginnerQAPair(
+        question: 'What are you doing this morning?',
+        answer: 'I am having breakfast and getting ready for class.',
+      ),
+    ],
+  ),
+  BeginnerConversationTopic(
+    id: 'qa_intro',
+    title: 'Introducing Yourself',
+    category: 'Introductions',
+    tip: 'Speak slowly when saying your name and hometown.',
+    pairs: [
+      BeginnerQAPair(
+        question: 'What is your name?',
+        answer: 'My name is Priya. Nice to meet you!',
+      ),
+      BeginnerQAPair(
+        question: 'Where are you from?',
+        answer: 'I am from Chennai. It is a warm and lively city.',
+      ),
+      BeginnerQAPair(
+        question: 'What do you do?',
+        answer: 'I am a college student studying computer science.',
+      ),
+      BeginnerQAPair(
+        question: 'Why are you learning English?',
+        answer: 'I want to speak clearly with friends and at work.',
+      ),
+    ],
+  ),
+  BeginnerConversationTopic(
+    id: 'qa_food',
+    title: 'Ordering Food',
+    category: 'Food',
+    tip: 'Use "I would like" and "please" to sound polite.',
+    pairs: [
+      BeginnerQAPair(
+        question: 'Are you ready to order?',
+        answer: 'Yes, I would like a vegetable sandwich and a cup of tea, please.',
+      ),
+      BeginnerQAPair(
+        question: 'Would you like anything to drink?',
+        answer: 'Just a glass of water, thank you.',
+      ),
+      BeginnerQAPair(
+        question: 'Is that for here or to go?',
+        answer: 'For here, please.',
+      ),
+      BeginnerQAPair(
+        question: 'Can I have the bill, please?',
+        answer: 'Sure! I will bring it right away.',
+      ),
+    ],
+  ),
+  BeginnerConversationTopic(
+    id: 'qa_directions',
+    title: 'Asking for Directions',
+    category: 'Travel',
+    tip: 'Start with "Excuse me" before asking a stranger.',
+    pairs: [
+      BeginnerQAPair(
+        question: 'Excuse me, where is the nearest bus stop?',
+        answer: 'Go straight down this road and turn left. It is near the bank.',
+      ),
+      BeginnerQAPair(
+        question: 'How far is the train station from here?',
+        answer: 'It is about a ten-minute walk from here.',
+      ),
+      BeginnerQAPair(
+        question: 'Can I take a taxi to the market?',
+        answer: 'Yes, taxis are available right outside the corner shop.',
+      ),
+    ],
+  ),
+  BeginnerConversationTopic(
+    id: 'qa_shopping',
+    title: 'At a Shop',
+    category: 'Shopping',
+    tip: 'Always ask politely about price and size.',
+    pairs: [
+      BeginnerQAPair(
+        question: 'How much is this shirt?',
+        answer: 'It is five hundred rupees.',
+      ),
+      BeginnerQAPair(
+        question: 'Do you have this in a medium size?',
+        answer: 'Let me check for you. Yes, here is a medium.',
+      ),
+      BeginnerQAPair(
+        question: 'Can I pay by card?',
+        answer: 'Yes, we accept cards and UPI.',
+      ),
+    ],
+  ),
+  BeginnerConversationTopic(
+    id: 'qa_hobbies',
+    title: 'Talking About Hobbies',
+    category: 'Daily Life',
+    tip: 'Follow up with a simple question to keep chatting.',
+    pairs: [
+      BeginnerQAPair(
+        question: 'What do you like to do in your free time?',
+        answer: 'I like listening to music and reading short stories.',
+      ),
+      BeginnerQAPair(
+        question: 'Do you play any sports?',
+        answer: 'Yes, I play badminton with my friends on weekends.',
+      ),
+      BeginnerQAPair(
+        question: 'What kind of movies do you enjoy?',
+        answer: 'I enjoy comedy and family movies.',
+      ),
+    ],
+  ),
+  BeginnerConversationTopic(
+    id: 'qa_plans',
+    title: 'Making Simple Plans',
+    category: 'Daily Life',
+    tip: 'Confirm the day and time clearly.',
+    pairs: [
+      BeginnerQAPair(
+        question: 'Are you free this Saturday?',
+        answer: 'Yes, I am free in the afternoon.',
+      ),
+      BeginnerQAPair(
+        question: 'Shall we meet for coffee at four o’clock?',
+        answer: 'Sounds great! See you at four.',
+      ),
+      BeginnerQAPair(
+        question: 'Where should we meet?',
+        answer: 'Let us meet at the cafe near the library.',
+      ),
+    ],
+  ),
+  BeginnerConversationTopic(
+    id: 'qa_phone',
+    title: 'Simple Phone Call',
+    category: 'Phone',
+    tip: 'Speak slowly and say goodbye warmly.',
+    pairs: [
+      BeginnerQAPair(
+        question: 'Hello, may I speak with Arjun?',
+        answer: 'Yes, speaking. Who is calling, please?',
+      ),
+      BeginnerQAPair(
+        question: 'Is this a good time to talk?',
+        answer: 'Yes, I have five minutes. How can I help you?',
+      ),
+      BeginnerQAPair(
+        question: 'Could you please repeat that?',
+        answer: 'Of course. I said the meeting starts at ten tomorrow.',
+      ),
+      BeginnerQAPair(
+        question: 'Thank you for calling!',
+        answer: 'Thank you too. Have a nice day!',
+      ),
+    ],
+  ),
+];

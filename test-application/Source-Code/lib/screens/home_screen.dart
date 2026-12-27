@@ -23,6 +23,7 @@ class HomeScreen extends StatelessWidget {
     this.onViewProgress,
     this.onOpenVocabulary,
     this.onOpenSpeakingPractice,
+    this.onOpenBeginnerQa,
     this.onOpenProfile,
     this.onOpenTopic,
   });
@@ -36,6 +37,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onViewProgress;
   final VoidCallback? onOpenVocabulary;
   final VoidCallback? onOpenSpeakingPractice;
+  final VoidCallback? onOpenBeginnerQa;
   final VoidCallback? onOpenProfile;
   final ValueChanged<ConversationTopic>? onOpenTopic;
 
@@ -207,6 +209,50 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
+        if (onOpenBeginnerQa != null) ...[
+          const SizedBox(height: 10),
+          PremiumSurfaceCard(
+            key: const ValueKey('home_beginner_qa_card'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            onTap: onOpenBeginnerQa,
+            child: Row(
+              children: [
+                AccentIconBadge(
+                  icon: Icons.question_answer_outlined,
+                  color: semantic.milkChocolate,
+                  backgroundColor: semantic.infoContainer,
+                  size: 40,
+                  iconSize: 20,
+                  borderRadius: 12,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Daily Beginner Q&A',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        '8 everyday conversations with simple Q&A and audio',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: semantic.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: semantic.textMuted,
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 22),
 
         // Daily Goals
