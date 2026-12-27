@@ -11,6 +11,7 @@ import 'call_simulator_screen.dart';
 import 'interview_practice_screen.dart';
 import 'shopping_conversations_screen.dart';
 import 'speaking_practice_screen.dart';
+import 'speech_to_text_screen.dart';
 import 'voice_conversation_screen.dart';
 
 /// Practice Hub featuring all 6 AI Conversation Practice scenarios,
@@ -91,6 +92,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
     if (tts == null) return;
     _pushGuarded(
       ShoppingConversationsScreen(
+        repository: widget.repository,
+        ttsController: tts,
+      ),
+    );
+  }
+
+  void _openSpeechToText() {
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    _pushGuarded(
+      SpeechToTextScreen(
         repository: widget.repository,
         ttsController: tts,
       ),
@@ -341,6 +353,50 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     Icon(
                       Icons.arrow_forward_rounded,
                       color: semantic.coral,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              PremiumSurfaceCard(
+                key: const ValueKey('practice_stt_card'),
+                accentColor: semantic.teal,
+                padding: const EdgeInsets.all(16),
+                onTap: _openSpeechToText,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.keyboard_voice_outlined,
+                      color: semantic.teal,
+                      backgroundColor: semantic.successContainer,
+                      size: 48,
+                      iconSize: 24,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Speech to Text',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Speak naturally and convert your English voice into editable text.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: semantic.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: semantic.teal,
                     ),
                   ],
                 ),

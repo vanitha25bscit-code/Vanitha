@@ -124,8 +124,8 @@ class _InterviewPracticeScreenState extends State<InterviewPracticeScreen> {
 
   void _onSpeechChanged() {
     if (!mounted) return;
-    if (_speech.transcript.isNotEmpty) {
-      _answerController.text = _speech.transcript;
+    if (_speech.recognizedText.isNotEmpty) {
+      _answerController.text = _speech.recognizedText;
     }
     setState(() {});
   }
