@@ -95,7 +95,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Image.asset(
-                          'assets/images/app_logo.png',
+                          'assets/images/calloralang_logo.png',
                           fit: BoxFit.cover,
                           semanticLabel: 'CalloraLang logo',
                         ),

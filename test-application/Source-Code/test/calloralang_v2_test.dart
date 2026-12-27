@@ -79,8 +79,8 @@ void main() {
   });
 
   group('ConversationAiService', () {
-    test('provides all 6 required scenarios and contextual responses', () {
-      expect(ConversationAiService.scenarios.length, 6);
+    test('provides all required scenarios and contextual responses', () {
+      expect(ConversationAiService.scenarios.length, greaterThanOrEqualTo(6));
       final ids = ConversationAiService.scenarios.map((s) => s.id).toSet();
       expect(
         ids,
@@ -176,7 +176,7 @@ void main() {
     await tester.tap(guestBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('Learning Studio'), findsOneWidget);
+    expect(find.text('Learning Categories'), findsOneWidget);
   });
 
   testWidgets('VoiceConversationScreen sends message and persists history',

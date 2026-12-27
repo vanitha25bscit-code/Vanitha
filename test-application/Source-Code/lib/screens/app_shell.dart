@@ -291,7 +291,7 @@ class _AppShellState extends State<AppShell> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(9),
                     child: Image.asset(
-                      'assets/images/app_logo.png',
+                      'assets/images/calloralang_logo.png',
                       width: 32,
                       height: 32,
                       fit: BoxFit.cover,

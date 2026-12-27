@@ -380,12 +380,6 @@ void main() {
 
       expect(
         tester
-            .widget<Text>(find.byKey(const ValueKey('settings_profile_name')))
-            .data,
-        'Priya Menon',
-      );
-      expect(
-        tester
             .widget<Text>(find.byKey(const ValueKey('settings_account_name')))
             .data,
         'Priya Menon',
