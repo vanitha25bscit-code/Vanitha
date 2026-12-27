@@ -399,6 +399,103 @@ abstract final class ConversationAiService {
         ),
       ],
     ),
+    AiScenario(
+      id: 'team_meeting_update',
+      title: 'Team Standup Meeting',
+      subtitle: 'Share concise daily progress, next steps, and blockers.',
+      categoryKey: 'office',
+      difficulty: 'Beginner',
+      roleLabel: 'Scrum Lead',
+      openingLine:
+          'Good morning, team! Ready for a quick update? What did you finish yesterday and what is your focus today?',
+      openingTip:
+          'Keep it simple: Yesterday I completed..., Today I am working on..., No blockers.',
+      starterReplies: [
+        'Good morning! Yesterday I finished the login screen, and today I am testing it.',
+        'Hi everyone. I updated the report slides and today I will share them for review.',
+        'Yesterday I fixed two bugs. I am currently waiting on feedback for the next task.',
+      ],
+      followUpBank: [
+        (
+          'Thanks for the clear update! Do you expect any blockers or need help from another teammate today?',
+          'Be direct and polite if you need a quick review or answer.'
+        ),
+        (
+          'Got it. Could you share a quick note in the team chat once that task is ready for review?',
+          'Confirm when you will post the update.'
+        ),
+        (
+          'Sounds great! Let us check in again tomorrow morning. Have a productive day!',
+          'Close with a confident "Thank you, you too!"'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'leave_request_call',
+      title: 'Requesting Leave',
+      subtitle: 'Politely ask your manager for time off and explain handover.',
+      categoryKey: 'office',
+      difficulty: 'Beginner',
+      roleLabel: 'Manager',
+      openingLine:
+          'Hi! You asked for a quick chat before the afternoon meeting. How can I help you?',
+      openingTip:
+          'State the exact date(s), the brief reason, and who will cover urgent work.',
+      starterReplies: [
+        'Thank you for making time. I would like to request leave this Friday for a family event.',
+        'Hi, may I take one day off next Monday for a personal appointment?',
+        'Good afternoon. I wanted to ask about taking two days of planned leave next week.',
+      ],
+      followUpBank: [
+        (
+          'Thanks for telling me early. Have you checked whether any deadlines fall on that day?',
+          'Reassure your manager that key tasks will be completed beforehand.'
+        ),
+        (
+          'That sounds well planned. Could you share a short handover list with your teammate before leaving?',
+          'Say yes and name who will handle urgent requests.'
+        ),
+        (
+          'Approved! Please mark it on the team calendar and enjoy your time off.',
+          'Thank your manager warmly for their support.'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'client_followup_call',
+      title: 'Client Follow-Up Call',
+      subtitle: 'Confirm project feedback, handle changes, and agree on next steps.',
+      categoryKey: 'workplace',
+      difficulty: 'Intermediate',
+      roleLabel: 'Client',
+      openingLine:
+          'Hello, thanks for following up! I just looked through the latest draft your team sent over.',
+      openingTip:
+          'Thank the client for reviewing it and invite honest, specific feedback.',
+      starterReplies: [
+        'Hi! Thank you for taking a look. What are your initial thoughts on the draft?',
+        'Good morning! I am glad you received it. Are there any sections you would like us to adjust?',
+        'Thanks for your time today. Let me note down any changes you would like.',
+      ],
+      followUpBank: [
+        (
+          'Overall it looks clean and clear. I would just like the summary section to be a little shorter.',
+          'Acknowledge feedback positively using "Absolutely, we can..."'
+        ),
+        (
+          'Also, could we include the updated delivery timeline on the final page?',
+          'Repeat the requested change to make sure you got it right.'
+        ),
+        (
+          'Perfect! When do you think you can send the revised version for final approval?',
+          'Give a realistic date and offer to confirm by email.'
+        ),
+        (
+          'That works well for me. Thank you for being so responsive—talk soon!',
+          'Close warmly with a professional thank you.'
+        ),
+      ],
+    ),
   ];
 
   static AiScenario? findScenario(String id) {
