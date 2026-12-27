@@ -8,6 +8,7 @@ import '../services/voice_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/design_elements.dart';
 import 'call_simulator_screen.dart';
+import 'english_quiz_screen.dart';
 import 'grammar_coach_screen.dart';
 import 'interview_practice_screen.dart';
 import 'listening_practice_screen.dart';
@@ -138,6 +139,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
         ttsController: tts,
       ),
     );
+  }
+
+  void _openEnglishQuiz() {
+    _pushGuarded(const EnglishQuizScreen());
   }
 
   void _openSpeaking() {
@@ -572,6 +577,50 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     Icon(
                       Icons.arrow_forward_rounded,
                       color: semantic.milkChocolate,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              PremiumSurfaceCard(
+                key: const ValueKey('practice_quiz_card'),
+                accentColor: semantic.teal,
+                padding: const EdgeInsets.all(16),
+                onTap: _openEnglishQuiz,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.quiz_outlined,
+                      color: semantic.teal,
+                      backgroundColor: semantic.successContainer,
+                      size: 48,
+                      iconSize: 24,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'English Quizzes',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '10 grammar, vocabulary & speaking questions with instant scores.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: semantic.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: semantic.teal,
                     ),
                   ],
                 ),
