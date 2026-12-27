@@ -259,6 +259,146 @@ abstract final class ConversationAiService {
         ),
       ],
     ),
+    AiScenario(
+      id: 'doctor_appointment_call',
+      title: 'Doctor Appointment Call',
+      subtitle: 'Book a clinic visit, confirm the slot, and share basic details.',
+      categoryKey: 'appointments',
+      difficulty: 'Beginner',
+      roleLabel: 'Clinic Receptionist',
+      openingLine:
+          'Good morning, City Care Clinic. How may I help you today?',
+      openingTip:
+          'Politely state that you would like to book or reschedule a doctor appointment.',
+      starterReplies: [
+        'Good morning. I would like to book an appointment with Dr. Rao.',
+        'Hello, I need to reschedule my clinic visit for tomorrow.',
+        'Hi, is there an available slot this evening for a general checkup?',
+      ],
+      followUpBank: [
+        (
+          'Certainly! May I have your full name and whether you are a new or returning patient?',
+          'Say your name clearly and pause slightly between parts.'
+        ),
+        (
+          'Thank you. We have openings tomorrow at 10:30 AM and 4:00 PM. Which time works better for you?',
+          'Pick one specific slot and repeat it back to confirm.'
+        ),
+        (
+          'Great, I have booked you in for that time. Please arrive ten minutes early with your ID.',
+          'Thank the receptionist and confirm if you need to bring any reports.'
+        ),
+        (
+          'No problem at all. We look forward to seeing you. Take care and goodbye!',
+          'Close politely with a warm thank you.'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'customer_support_call',
+      title: 'Customer Support Call',
+      subtitle: 'Report an order issue clearly and request a polite resolution.',
+      categoryKey: 'followups',
+      difficulty: 'Intermediate',
+      roleLabel: 'Support Agent',
+      openingLine:
+          'Thank you for calling SwiftShop customer support. My name is Maya. How can I assist you today?',
+      openingTip:
+          'State your issue calmly in one clear sentence before giving your order details.',
+      starterReplies: [
+        'Hi Maya, I am calling about an order that arrived damaged.',
+        'Hello, my delivery is delayed and I would like to check its status.',
+        'Hi, I received the wrong item and need help with a replacement.',
+      ],
+      followUpBank: [
+        (
+          'I am sorry to hear that! Could you please read out your order number slowly so I can pull it up?',
+          'Group digits in twos or threes so they are easy to note down.'
+        ),
+        (
+          'Thank you for confirming. Would you prefer a free replacement delivered in two days or a full refund?',
+          'State your preferred option politely and ask about the timeline.'
+        ),
+        (
+          'I have processed that right away. You will receive a confirmation SMS and email within five minutes.',
+          'Ask if there is a reference number to keep for your records.'
+        ),
+        (
+          'Your reference number is CS-4082. Thank you for calling SwiftShop, and have a pleasant day!',
+          'Repeat the reference number once if helpful, then close warmly.'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'restaurant_booking_call',
+      title: 'Restaurant Booking Call',
+      subtitle: 'Reserve a table, state guest count, and confirm seating.',
+      categoryKey: 'telephone',
+      difficulty: 'Beginner',
+      roleLabel: 'Host',
+      openingLine:
+          'Good evening, Spice Garden Restaurant. Would you like to place an order or reserve a table?',
+      openingTip:
+          'Mention the date, time, and number of guests right away.',
+      starterReplies: [
+        'Good evening. I would like to reserve a table for four tonight at 7:30 PM.',
+        'Hello, do you have a table available for two this Saturday evening?',
+        'Hi, can I book a quiet corner table for my family dinner tomorrow?',
+      ],
+      followUpBank: [
+        (
+          'Let me check our seating chart for you. Yes, we have availability! Under what name should I place the reservation?',
+          'Spell your name slowly if it is uncommon.'
+        ),
+        (
+          'Got it! Would you prefer indoor air-conditioned seating or our outdoor garden area?',
+          'Share your seating or dietary preference clearly.'
+        ),
+        (
+          'All set! Your table is reserved and we will hold it for fifteen minutes past the booking time.',
+          'Confirm the time once more and thank the host.'
+        ),
+        (
+          'Thank you for calling Spice Garden. We look forward to welcoming you!',
+          'End warmly with "Thank you, see you then!"'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'delivery_driver_call',
+      title: 'Delivery Call',
+      subtitle: 'Share clear landmarks, gate directions, and drop-off notes.',
+      categoryKey: 'daily',
+      difficulty: 'Beginner',
+      roleLabel: 'Delivery Partner',
+      openingLine:
+          'Hello, I am calling with your package delivery. I am near the main road—could you guide me to your building?',
+      openingTip:
+          'Give one clear landmark at a time instead of too many details at once.',
+      starterReplies: [
+        'Hi! Yes, go straight past the pharmacy and turn right into the second street.',
+        'Hello, my building is the blue apartment right opposite the park gate.',
+        'Hi, you can come up to the main gate and hand it to the security guard.',
+      ],
+      followUpBank: [
+        (
+          'Okay, I see the landmark now. Should I come to the front gate or wait near the parking area?',
+          'Give a simple instruction so there is no confusion.'
+        ),
+        (
+          'Understood, I will be there in two minutes. Could you confirm if there is an OTP for this order?',
+          'Speak calmly and confirm clearly before hanging up.'
+        ),
+        (
+          'Great, I have arrived right outside your gate. Thank you for the clear directions!',
+          'Thank the driver politely for bringing your package.'
+        ),
+        (
+          'You are welcome! Have a great rest of your day.',
+          'Close naturally with "Thanks, you too! Bye."'
+        ),
+      ],
+    ),
   ];
 
   static AiScenario? findScenario(String id) {
