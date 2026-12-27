@@ -8,6 +8,7 @@ import '../services/voice_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/design_elements.dart';
 import 'call_simulator_screen.dart';
+import 'interview_practice_screen.dart';
 import 'speaking_practice_screen.dart';
 import 'voice_conversation_screen.dart';
 
@@ -69,6 +70,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
         repository: widget.repository,
         ttsController: tts,
         scenario: scenario,
+      ),
+    );
+  }
+
+  void _openInterviewPractice() {
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    _pushGuarded(
+      InterviewPracticeScreen(
+        repository: widget.repository,
+        ttsController: tts,
       ),
     );
   }
@@ -232,6 +244,52 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 ],
               ),
             ),
+            if (widget.ttsController != null) ...[
+              const SizedBox(height: 12),
+              PremiumSurfaceCard(
+                key: const ValueKey('practice_interview_card'),
+                accentColor: semantic.milkChocolate,
+                padding: const EdgeInsets.all(16),
+                onTap: _openInterviewPractice,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.badge_outlined,
+                      color: semantic.milkChocolate,
+                      backgroundColor: semantic.infoContainer,
+                      size: 48,
+                      iconSize: 24,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AI Interview Practice',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '8 real-life interview questions with spoken model answers & mic practice.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: semantic.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: semantic.milkChocolate,
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
 
             // 6 AI Conversation Scenarios
