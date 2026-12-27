@@ -5,7 +5,8 @@ import '../theme/app_theme.dart';
 import '../widgets/design_elements.dart';
 import 'signup_screen.dart';
 
-/// Email & password login screen with validation and Forgot Password dialog.
+/// Clean email & password login screen with Google Sign-In option and
+/// Forgot Password dialog.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
@@ -56,6 +57,35 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _handleGoogleLogin() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Google Sign-In'),
+        content: const Text(
+          'This build runs offline without a Google OAuth backend configured. '
+          'You can sign in with your email and password, or continue as a guest on this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              widget.authService.continueAsGuest();
+              if (mounted) {
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              }
+            },
+            child: const Text('Continue as Guest'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showForgotPasswordDialog() async {
     final resetFormKey = GlobalKey<FormState>();
     final emailCtrl = TextEditingController(text: _emailController.text);
@@ -69,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
         builder: (context, setDialogState) {
           final semantic = context.semanticColors;
           return AlertDialog(
-            title: const Text('Reset Local Password'),
+            title: const Text('Reset Password'),
             content: Form(
               key: resetFormKey,
               child: Column(
@@ -77,7 +107,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Enter your registered email and choose a new password. (Stored locally on this device; email reset links require an external auth server.)',
+                    'Enter your registered email and choose a new password. '
+                    '(Stored locally on this device; email reset links require an external auth server.)',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: semantic.textMuted,
                           height: 1.4,
@@ -170,197 +201,219 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final semantic = context.semanticColors;
 
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Sign In'),
       ),
-      body: DecoratedBox(
-        decoration: BoxDecoration(gradient: semantic.pageBackgroundGradient),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: FadeSlideEntrance(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      GradientHeroBanner(
-                        gradient: semantic.heroGradient,
-                        padding: const EdgeInsets.all(22),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
-                              child: Image.asset(
-                                'assets/images/app_logo.png',
-                                width: 52,
-                                height: 52,
-                                fit: BoxFit.cover,
-                                semanticLabel: 'CalloraLang logo',
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: semantic.cardBorder),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/images/app_logo.png',
+                          fit: BoxFit.cover,
+                          semanticLabel: 'CalloraLang logo',
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Welcome back',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Sign in to continue practicing English.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: semantic.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  PremiumSurfaceCard(
+                    padding: const EdgeInsets.all(22),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextFormField(
+                            key: const ValueKey('login_email_field'),
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.email],
+                            decoration: const InputDecoration(
+                              labelText: 'Email Address',
+                              hintText: 'you@example.com',
+                              prefixIcon: Icon(Icons.email_outlined),
+                            ),
+                            validator: AuthService.validateEmail,
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            key: const ValueKey('login_password_field'),
+                            controller: _passwordController,
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _submit(),
+                            autofillHints: const [AutofillHints.password],
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              hintText: 'Enter your password',
+                              prefixIcon:
+                                  const Icon(Icons.lock_outline_rounded),
+                              suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? 'Show password'
+                                    : 'Hide password',
+                                onPressed: () {
+                                  setState(() =>
+                                      _obscurePassword = !_obscurePassword);
+                                },
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            validator: AuthService.validatePassword,
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              key: const ValueKey('forgot_password_button'),
+                              onPressed: _showForgotPasswordDialog,
+                              child: const Text('Forgot Password?'),
+                            ),
+                          ),
+                          if (_errorMessage != null) ...[
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 12),
+                              decoration: BoxDecoration(
+                                color: semantic.coralContainer,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: semantic.coral.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: Row(
                                 children: [
-                                  Text(
-                                    'Welcome Back',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                                  Icon(
+                                    Icons.error_outline_rounded,
+                                    color: semantic.coral,
+                                    size: 18,
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'Sign in to continue your English speaking journey.',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.84),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _errorMessage!,
+                                      style: TextStyle(
+                                        color: semantic.coral,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      PremiumSurfaceCard(
-                        padding: const EdgeInsets.all(22),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                          FilledButton(
+                            key: const ValueKey('login_submit_button'),
+                            onPressed: _isSubmitting ? null : _submit,
+                            child: Text(
+                              _isSubmitting ? 'Signing In...' : 'Login',
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
                             children: [
-                              TextFormField(
-                                key: const ValueKey('login_email_field'),
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.next,
-                                autofillHints: const [AutofillHints.email],
-                                decoration: const InputDecoration(
-                                  labelText: 'Email Address',
-                                  hintText: 'you@example.com',
-                                  prefixIcon: Icon(Icons.email_outlined),
-                                ),
-                                validator: AuthService.validateEmail,
+                              Expanded(
+                                child: Divider(color: semantic.cardBorder),
                               ),
-                              const SizedBox(height: 14),
-                              TextFormField(
-                                key: const ValueKey('login_password_field'),
-                                controller: _passwordController,
-                                obscureText: _obscurePassword,
-                                textInputAction: TextInputAction.done,
-                                onFieldSubmitted: (_) => _submit(),
-                                autofillHints: const [AutofillHints.password],
-                                decoration: InputDecoration(
-                                  labelText: 'Password',
-                                  hintText: 'Enter your password',
-                                  prefixIcon: const Icon(Icons.lock_outline_rounded),
-                                  suffixIcon: IconButton(
-                                    tooltip: _obscurePassword
-                                        ? 'Show password'
-                                        : 'Hide password',
-                                    onPressed: () {
-                                      setState(() =>
-                                          _obscurePassword = !_obscurePassword);
-                                    },
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
+                                child: Text(
+                                  'OR',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: semantic.textMuted,
                                   ),
-                                ),
-                                validator: AuthService.validatePassword,
-                              ),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  key: const ValueKey('forgot_password_button'),
-                                  onPressed: _showForgotPasswordDialog,
-                                  child: const Text('Forgot Password?'),
                                 ),
                               ),
-                              if (_errorMessage != null) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  decoration: BoxDecoration(
-                                    color: semantic.coralContainer,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color:
-                                          semantic.coral.withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.error_outline_rounded,
-                                        color: semantic.coral,
-                                        size: 18,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          _errorMessage!,
-                                          style: TextStyle(
-                                            color: semantic.coral,
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                              FilledButton.icon(
-                                key: const ValueKey('login_submit_button'),
-                                onPressed: _isSubmitting ? null : _submit,
-                                icon: const Icon(Icons.login_rounded, size: 19),
-                                label: Text(
-                                  _isSubmitting ? 'Signing In...' : 'Login',
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'New to CalloraLang?',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: semantic.textMuted,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    key: const ValueKey('login_to_signup_button'),
-                                    onPressed: () {
-                                      Navigator.of(context).pushReplacement(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => SignupScreen(
-                                            authService: widget.authService,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    child: const Text('Sign Up'),
-                                  ),
-                                ],
+                              Expanded(
+                                child: Divider(color: semantic.cardBorder),
                               ),
                             ],
                           ),
+                          const SizedBox(height: 16),
+                          OutlinedButton.icon(
+                            key: const ValueKey('google_login_button'),
+                            onPressed: _handleGoogleLogin,
+                            icon: const Icon(
+                              Icons.g_mobiledata_rounded,
+                              size: 26,
+                            ),
+                            label: const Text('Continue with Google'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'New to CalloraLang?',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: semantic.textMuted,
                         ),
+                      ),
+                      TextButton(
+                        key: const ValueKey('login_to_signup_button'),
+                        onPressed: () {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute<void>(
+                              builder: (_) => SignupScreen(
+                                authService: widget.authService,
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('Sign Up'),
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
             ),
           ),
