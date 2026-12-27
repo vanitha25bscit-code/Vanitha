@@ -8,6 +8,7 @@ import '../services/voice_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/design_elements.dart';
 import 'call_simulator_screen.dart';
+import 'grammar_coach_screen.dart';
 import 'interview_practice_screen.dart';
 import 'shopping_conversations_screen.dart';
 import 'speaking_practice_screen.dart';
@@ -103,6 +104,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
     if (tts == null) return;
     _pushGuarded(
       SpeechToTextScreen(
+        repository: widget.repository,
+        ttsController: tts,
+      ),
+    );
+  }
+
+  void _openGrammarCoach() {
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    _pushGuarded(
+      GrammarCoachScreen(
         repository: widget.repository,
         ttsController: tts,
       ),
@@ -397,6 +409,50 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     Icon(
                       Icons.arrow_forward_rounded,
                       color: semantic.teal,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              PremiumSurfaceCard(
+                key: const ValueKey('practice_grammar_card'),
+                accentColor: semantic.caramel,
+                padding: const EdgeInsets.all(16),
+                onTap: _openGrammarCoach,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.spellcheck_rounded,
+                      color: semantic.caramel,
+                      backgroundColor: semantic.violetContainer,
+                      size: 48,
+                      iconSize: 24,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AI Grammar Coach',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Fix common mistakes with simple English explanations & audio.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: semantic.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: semantic.caramel,
                     ),
                   ],
                 ),
