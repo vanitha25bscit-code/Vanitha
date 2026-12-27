@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/progress_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/design_elements.dart';
 
@@ -25,7 +26,9 @@ class QuizQuestion {
 /// Clean English Quizzes screen with questions, instant feedback, live score,
 /// and a simple results summary.
 class EnglishQuizScreen extends StatefulWidget {
-  const EnglishQuizScreen({super.key});
+  const EnglishQuizScreen({super.key, this.repository});
+
+  final ProgressRepository? repository;
 
   @override
   State<EnglishQuizScreen> createState() => _EnglishQuizScreenState();
@@ -186,6 +189,7 @@ class _EnglishQuizScreenState extends State<EnglishQuizScreen> {
         _selectedOption = null;
       });
     } else {
+      widget.repository?.recordStudyActivity();
       setState(() => _finished = true);
     }
   }

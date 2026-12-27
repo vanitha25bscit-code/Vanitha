@@ -25,6 +25,7 @@ class HomeScreen extends StatelessWidget {
     this.onOpenSpeakingPractice,
     this.onOpenBeginnerQa,
     this.onOpenProfile,
+    this.onOpenStreak,
     this.onOpenTopic,
   });
 
@@ -39,6 +40,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onOpenSpeakingPractice;
   final VoidCallback? onOpenBeginnerQa;
   final VoidCallback? onOpenProfile;
+  final VoidCallback? onOpenStreak;
   final ValueChanged<ConversationTopic>? onOpenTopic;
 
   @override
@@ -67,14 +69,16 @@ class HomeScreen extends StatelessWidget {
     final overallMastery =
         (topicRatio * 0.45) + (phraseRatio * 0.3) + (wordRatio * 0.25);
 
-    const topicGoal = 1;
-    const wordGoal = 3;
-    const speakingGoal = 2;
+    final topicGoal = progress.dailyTopicGoal;
+    final wordGoal = progress.dailyWordGoal;
+    final speakingGoal = progress.dailySpeakingGoal;
     final topicDone = progress.completedTopicsCount >= topicGoal;
     final wordsDone = progress.learnedWordsCount >= wordGoal;
     final speakingDone = progress.practicedPhrasesCount >= speakingGoal;
     final goalsCompleted =
         (topicDone ? 1 : 0) + (wordsDone ? 1 : 0) + (speakingDone ? 1 : 0);
+    final currentStreak = progress.currentStreak(today: today);
+    final studiedToday = progress.studiedOn(today);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -147,6 +151,68 @@ class HomeScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Daily Study Streak
+        PremiumSurfaceCard(
+          key: const ValueKey('home_streak_card'),
+          accentColor: semantic.caramel,
+          padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+          onTap: onOpenStreak,
+          child: Row(
+            children: [
+              AccentIconBadge(
+                icon: Icons.local_fire_department_rounded,
+                color: semantic.caramel,
+                backgroundColor: semantic.violetContainer,
+                size: 44,
+                iconSize: 22,
+                borderRadius: 13,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Daily Streak',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      currentStreak == 0
+                          ? 'Start your streak with one lesson today'
+                          : '$currentStreak day${currentStreak == 1 ? '' : 's'} in a row · Longest ${progress.longestStreak}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: semantic.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              MetaPill(
+                icon: studiedToday
+                    ? Icons.check_circle_rounded
+                    : Icons.local_fire_department_outlined,
+                label: studiedToday ? 'Today done' : 'Study today',
+                backgroundColor: studiedToday
+                    ? semantic.successContainer
+                    : semantic.warningContainer,
+                foregroundColor: studiedToday ? semantic.teal : semantic.caramel,
+              ),
+              if (onOpenStreak != null) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: semantic.textMuted,
+                ),
+              ],
+            ],
           ),
         ),
         const SizedBox(height: 22),

@@ -27,6 +27,7 @@ class ProgressScreen extends StatefulWidget {
     this.onExploreTopics,
     this.onOpenProfile,
     this.onOpenHistory,
+    this.onOpenStreak,
   });
 
   final ProgressRepository repository;
@@ -39,6 +40,7 @@ class ProgressScreen extends StatefulWidget {
   final VoidCallback? onExploreTopics;
   final VoidCallback? onOpenProfile;
   final VoidCallback? onOpenHistory;
+  final VoidCallback? onOpenStreak;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -183,6 +185,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ? 0.0
             : progress.learnedPhrasesCount / allCurriculumPhrases.length;
         final overallMastery = (topicRatio * 0.65) + (phraseRatio * 0.35);
+        final today = DateTime.now();
+        final currentStreak = progress.currentStreak(today: today);
+        final studiedToday = progress.studiedOn(today);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
@@ -304,6 +309,50 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       progress: overallMastery,
                       color: semantic.teal,
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              PremiumSurfaceCard(
+                key: const ValueKey('progress_streak_card'),
+                accentColor: semantic.caramel,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                onTap: widget.onOpenStreak,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.local_fire_department_rounded,
+                      color: semantic.caramel,
+                      backgroundColor: semantic.violetContainer,
+                      size: 40,
+                      iconSize: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Daily Study Streak',
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          Text(
+                            currentStreak == 0
+                                ? 'No active streak yet · ${progress.studyDates.length} total study days'
+                                : '$currentStreak day${currentStreak == 1 ? '' : 's'} in a row · Longest ${progress.longestStreak} · ${studiedToday ? 'today logged' : 'not studied today'}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (widget.onOpenStreak != null)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: semantic.textMuted,
+                      ),
                   ],
                 ),
               ),

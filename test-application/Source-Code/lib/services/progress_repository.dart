@@ -120,36 +120,76 @@ class ProgressRepository extends ChangeNotifier {
     return completer.future;
   }
 
+  Future<void> recordStudyActivity({DateTime? at}) {
+    return update(
+      (current) => current.markStudyDay(at ?? DateTime.now()),
+    );
+  }
+
   Future<void> toggleTopicCompleted(String topicId) {
-    return update((current) => current.toggleTopicCompleted(topicId));
+    return update((current) {
+      final next = current.toggleTopicCompleted(topicId);
+      return next.isTopicCompleted(topicId)
+          ? next.markStudyDay(DateTime.now())
+          : next;
+    });
   }
 
   Future<void> markTopicComplete(String topicId) {
-    return update((current) => current.markTopicComplete(topicId));
+    return update(
+      (current) =>
+          current.markTopicComplete(topicId).markStudyDay(DateTime.now()),
+    );
   }
 
   Future<void> togglePhraseLearned(String phraseId) {
-    return update((current) => current.togglePhraseLearned(phraseId));
+    return update((current) {
+      final next = current.togglePhraseLearned(phraseId);
+      return next.isPhraseLearned(phraseId)
+          ? next.markStudyDay(DateTime.now())
+          : next;
+    });
   }
 
   Future<void> togglePhraseBookmarked(String phraseId) {
-    return update((current) => current.togglePhraseBookmarked(phraseId));
+    return update((current) {
+      final next = current.togglePhraseBookmarked(phraseId);
+      return next.isPhraseBookmarked(phraseId)
+          ? next.markStudyDay(DateTime.now())
+          : next;
+    });
   }
 
   Future<void> markPhrasePracticed(String phraseId) {
-    return update((current) => current.markPhrasePracticed(phraseId));
+    return update(
+      (current) =>
+          current.markPhrasePracticed(phraseId).markStudyDay(DateTime.now()),
+    );
   }
 
   Future<void> toggleWordLearned(String wordId) {
-    return update((current) => current.toggleWordLearned(wordId));
+    return update((current) {
+      final next = current.toggleWordLearned(wordId);
+      return next.isWordLearned(wordId)
+          ? next.markStudyDay(DateTime.now())
+          : next;
+    });
   }
 
   Future<void> toggleWordBookmarked(String wordId) {
-    return update((current) => current.toggleWordBookmarked(wordId));
+    return update((current) {
+      final next = current.toggleWordBookmarked(wordId);
+      return next.isWordBookmarked(wordId)
+          ? next.markStudyDay(DateTime.now())
+          : next;
+    });
   }
 
   Future<void> saveConversationSession(ConversationSession session) {
-    return update((current) => current.upsertConversationSession(session));
+    return update(
+      (current) =>
+          current.upsertConversationSession(session).markStudyDay(DateTime.now()),
+    );
   }
 
   Future<void> deleteConversationSession(String sessionId) {
@@ -169,22 +209,46 @@ class ProgressRepository extends ChangeNotifier {
   }
 
   Future<void> saveTopicNote(String topicId, String note) {
-    return update((current) => current.saveNote(topicId, note));
+    return update((current) {
+      final next = current.saveNote(topicId, note);
+      return note.trim().isEmpty
+          ? next
+          : next.markStudyDay(DateTime.now());
+    });
   }
 
   Future<void> addPracticeRecord(PracticeRecord record) {
-    return update((current) => current.addPracticeRecord(record));
+    return update(
+      (current) =>
+          current.addPracticeRecord(record).markStudyDay(DateTime.now()),
+    );
   }
 
   Future<void> savePracticeResult(PracticeRecord record, String topicId) {
     return update((current) => current
         .addPracticeRecord(record)
-        .markTopicComplete(topicId));
+        .markTopicComplete(topicId)
+        .markStudyDay(DateTime.now()));
+  }
+
+  Future<void> saveWritingScore(String exerciseId, int score) {
+    return update(
+      (current) => current
+          .saveWritingScore(exerciseId, score)
+          .markStudyDay(DateTime.now()),
+    );
   }
 
   Future<void> setThemeModeName(String name) {
     if (!UserProgress.supportedThemeModes.contains(name)) return Future.value();
     return update((current) => current.copyWith(themeModeName: name));
+  }
+
+  Future<void> setDailyGoalName(String name) {
+    if (!UserProgress.supportedDailyGoals.contains(name)) {
+      return Future.value();
+    }
+    return update((current) => current.copyWith(dailyGoalName: name));
   }
 
   Future<void> resetLearnerData() {

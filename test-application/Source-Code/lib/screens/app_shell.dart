@@ -16,6 +16,7 @@ import 'practice_screen.dart';
 import 'profile_settings_screen.dart';
 import 'progress_screen.dart';
 import 'speaking_practice_screen.dart';
+import 'streak_screen.dart';
 import 'topic_detail_screen.dart';
 import 'topics_screen.dart';
 import 'vocabulary_screen.dart';
@@ -189,6 +190,10 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Future<void> _openStreak() {
+    return _pushGuarded(StreakScreen(repository: widget.repository));
+  }
+
   void _selectTab(int index) {
     if (_selectedIndex == index) return;
     setState(() => _selectedIndex = index);
@@ -238,6 +243,7 @@ class _AppShellState extends State<AppShell> {
             onOpenSpeakingPractice: _openSpeakingPractice,
             onOpenBeginnerQa: _openBeginnerQa,
             onOpenProfile: _openProfileSettings,
+            onOpenStreak: _openStreak,
             onOpenTopic: _openTopic,
           ),
           VoiceConversationScreen(
@@ -268,6 +274,7 @@ class _AppShellState extends State<AppShell> {
             onExploreTopics: () => _selectTab(3),
             onOpenProfile: _openProfileSettings,
             onOpenHistory: _openHistory,
+            onOpenStreak: _openStreak,
           ),
         ];
 

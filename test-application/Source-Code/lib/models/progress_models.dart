@@ -183,6 +183,9 @@ class UserProgress {
     this.topicNotes = const <String, String>{},
     this.practiceHistory = const <PracticeRecord>[],
     this.conversationHistory = const <ConversationSession>[],
+    this.writingScores = const <String, int>{},
+    this.studyDates = const <String>{},
+    this.dailyGoalName = 'regular',
     this.themeModeName = 'system',
     this.speechRate = 0.48,
   });
@@ -196,10 +199,14 @@ class UserProgress {
   final Map<String, String> topicNotes;
   final List<PracticeRecord> practiceHistory;
   final List<ConversationSession> conversationHistory;
+  final Map<String, int> writingScores;
+  final Set<String> studyDates;
   final String themeModeName;
   final double speechRate;
+  final String dailyGoalName;
 
   static const supportedThemeModes = <String>{'system', 'light', 'dark'};
+  static const supportedDailyGoals = <String>{'light', 'regular', 'focused'};
   static const storageKey = 'calloralang_progress_v1';
 
   factory UserProgress.empty() => const UserProgress();
@@ -220,6 +227,84 @@ class UserProgress {
 
   String noteFor(String topicId) => topicNotes[topicId] ?? '';
 
+  int writingScoreFor(String exerciseId) => writingScores[exerciseId] ?? 0;
+
+  int get dailyTopicGoal => switch (dailyGoalName) {
+        'light' => 1,
+        'focused' => 2,
+        _ => 1,
+      };
+
+  int get dailyWordGoal => switch (dailyGoalName) {
+        'light' => 2,
+        'focused' => 5,
+        _ => 3,
+      };
+
+  int get dailySpeakingGoal => switch (dailyGoalName) {
+        'light' => 1,
+        'focused' => 3,
+        _ => 2,
+      };
+
+  String get dailyGoalSummary =>
+      '$dailyTopicGoal topic${dailyTopicGoal == 1 ? '' : 's'} · '
+      '$dailyWordGoal new words · '
+      '$dailySpeakingGoal spoken phrase${dailySpeakingGoal == 1 ? '' : 's'} per day';
+
+  static String dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
+  static DateTime _dayOnly(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day);
+
+  bool studiedOn(DateTime date) => studyDates.contains(dateKey(date));
+
+  /// Consecutive study days ending today (or yesterday if today is not logged).
+  int currentStreak({DateTime? today}) {
+    if (studyDates.isEmpty) return 0;
+    var cursor = _dayOnly(today ?? DateTime.now());
+    if (!studyDates.contains(dateKey(cursor))) {
+      cursor = cursor.subtract(const Duration(days: 1));
+      if (!studyDates.contains(dateKey(cursor))) return 0;
+    }
+    var count = 0;
+    while (studyDates.contains(dateKey(cursor))) {
+      count++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return count;
+  }
+
+  int get longestStreak {
+    final days = studyDates
+        .map((key) => DateTime.tryParse('${key}T00:00:00Z'))
+        .whereType<DateTime>()
+        .toList()
+      ..sort();
+    if (days.isEmpty) return 0;
+    var longest = 1;
+    var run = 1;
+    for (var i = 1; i < days.length; i++) {
+      if (days[i].difference(days[i - 1]).inDays == 1) {
+        run++;
+        if (run > longest) longest = run;
+      } else {
+        run = 1;
+      }
+    }
+    return longest;
+  }
+
+  UserProgress markStudyDay(DateTime date) {
+    final key = dateKey(date);
+    if (studyDates.contains(key)) return this;
+    final next = Set<String>.from(studyDates)..add(key);
+    return copyWith(studyDates: next);
+  }
+
   int get completedTopicsCount => completedTopicIds.length;
 
   int get learnedPhrasesCount => learnedPhraseIds.length;
@@ -236,6 +321,9 @@ class UserProgress {
 
   int get conversationSessionsCount => conversationHistory.length;
 
+  int get completedWritingCount =>
+      writingScores.values.where((score) => score > 0).length;
+
   UserProgress copyWith({
     Set<String>? completedTopicIds,
     Set<String>? learnedPhraseIds,
@@ -246,8 +334,11 @@ class UserProgress {
     Map<String, String>? topicNotes,
     List<PracticeRecord>? practiceHistory,
     List<ConversationSession>? conversationHistory,
+    Map<String, int>? writingScores,
+    Set<String>? studyDates,
     String? themeModeName,
     double? speechRate,
+    String? dailyGoalName,
   }) {
     return UserProgress(
       completedTopicIds: completedTopicIds ?? this.completedTopicIds,
@@ -259,8 +350,11 @@ class UserProgress {
       topicNotes: topicNotes ?? this.topicNotes,
       practiceHistory: practiceHistory ?? this.practiceHistory,
       conversationHistory: conversationHistory ?? this.conversationHistory,
+      writingScores: writingScores ?? this.writingScores,
+      studyDates: studyDates ?? this.studyDates,
       themeModeName: themeModeName ?? this.themeModeName,
       speechRate: speechRate ?? this.speechRate,
+      dailyGoalName: dailyGoalName ?? this.dailyGoalName,
     );
   }
 
@@ -338,6 +432,13 @@ class UserProgress {
     return copyWith(conversationHistory: next);
   }
 
+  UserProgress saveWritingScore(String exerciseId, int score) {
+    final clamped = score.clamp(0, 100).toInt();
+    if (clamped <= writingScoreFor(exerciseId)) return this;
+    final next = Map<String, int>.from(writingScores)..[exerciseId] = clamped;
+    return copyWith(writingScores: next);
+  }
+
   UserProgress clearLearnerData() {
     return copyWith(
       completedTopicIds: const <String>{},
@@ -349,6 +450,8 @@ class UserProgress {
       topicNotes: const <String, String>{},
       practiceHistory: const <PracticeRecord>[],
       conversationHistory: const <ConversationSession>[],
+      writingScores: const <String, int>{},
+      studyDates: const <String>{},
     );
   }
 
@@ -364,12 +467,16 @@ class UserProgress {
             practiceHistory.map((record) => record.toJson()).toList(),
         'conversationHistory':
             conversationHistory.map((session) => session.toJson()).toList(),
+        'writingScores': writingScores,
+        'studyDates': studyDates.toList()..sort(),
         'themeModeName': themeModeName,
         'speechRate': speechRate,
+        'dailyGoalName': dailyGoalName,
       };
 
   factory UserProgress.fromJson(Map<String, dynamic> json) {
     final themeName = json['themeModeName'];
+    final dailyGoal = json['dailyGoalName'];
     final rawRate = json['speechRate'];
     final speechRate = rawRate is num
         ? rawRate.toDouble().clamp(0.25, 0.75)
@@ -393,6 +500,12 @@ class UserProgress {
       topicNotes: notes,
       practiceHistory: _readRecords(json['practiceHistory']),
       conversationHistory: _readConversations(json['conversationHistory']),
+      writingScores: _readWritingScores(json['writingScores']),
+      studyDates: _readStringSet(json['studyDates']),
+      dailyGoalName:
+          dailyGoal is String && supportedDailyGoals.contains(dailyGoal)
+              ? dailyGoal
+              : 'regular',
       themeModeName:
           themeName is String && supportedThemeModes.contains(themeName)
               ? themeName
@@ -414,6 +527,9 @@ class UserProgress {
           _sameMap(other.topicNotes, topicNotes) &&
           _sameList(other.practiceHistory, practiceHistory) &&
           _sameList(other.conversationHistory, conversationHistory) &&
+          _sameIntMap(other.writingScores, writingScores) &&
+          _sameSet(other.studyDates, studyDates) &&
+          other.dailyGoalName == dailyGoalName &&
           other.themeModeName == themeModeName &&
           (other.speechRate - speechRate).abs() < 0.0001;
 
@@ -428,6 +544,9 @@ class UserProgress {
         Object.hashAll(topicNotes.entries),
         Object.hashAll(practiceHistory),
         Object.hashAll(conversationHistory),
+        Object.hashAll(writingScores.entries),
+        Object.hashAll(studyDates),
+        dailyGoalName,
         themeModeName,
         speechRate,
       );
@@ -464,12 +583,31 @@ class UserProgress {
     return List<ConversationSession>.unmodifiable(sessions);
   }
 
+  static Map<String, int> _readWritingScores(Object? value) {
+    if (value is! Map) return const <String, int>{};
+    final scores = <String, int>{};
+    value.forEach((key, rawScore) {
+      if (key is String && key.isNotEmpty && rawScore is num) {
+        scores[key] = rawScore.round().clamp(0, 100).toInt();
+      }
+    });
+    return scores;
+  }
+
   static bool _sameSet(Set<String> a, Set<String> b) {
     if (a.length != b.length) return false;
     return a.every(b.contains);
   }
 
   static bool _sameMap(Map<String, String> a, Map<String, String> b) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (b[entry.key] != entry.value) return false;
+    }
+    return true;
+  }
+
+  static bool _sameIntMap(Map<String, int> a, Map<String, int> b) {
     if (a.length != b.length) return false;
     for (final entry in a.entries) {
       if (b[entry.key] != entry.value) return false;

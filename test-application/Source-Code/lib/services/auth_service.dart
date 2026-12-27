@@ -79,11 +79,13 @@ class AuthSnapshot {
     this.users = const <AuthUser>[],
     this.activeUserId,
     this.isGuestSession = false,
+    this.guestName = 'Guest Learner',
   });
 
   final List<AuthUser> users;
   final String? activeUserId;
   final bool isGuestSession;
+  final String guestName;
 
   static const storageKey = 'calloralang_auth_v1';
 
@@ -93,6 +95,7 @@ class AuthSnapshot {
         'users': users.map((user) => user.toJson()).toList(),
         'activeUserId': activeUserId,
         'isGuestSession': isGuestSession,
+        'guestName': guestName,
       };
 
   factory AuthSnapshot.fromJson(Map<String, dynamic> json) {
@@ -107,10 +110,15 @@ class AuthSnapshot {
         }
       }
     }
+    final rawGuestName = json['guestName'];
+    final guestName = rawGuestName is String && rawGuestName.trim().isNotEmpty
+        ? rawGuestName.trim()
+        : 'Guest Learner';
     return AuthSnapshot(
       users: List<AuthUser>.unmodifiable(users),
       activeUserId: json['activeUserId'] as String?,
       isGuestSession: (json['isGuestSession'] as bool?) ?? false,
+      guestName: guestName,
     );
   }
 }
@@ -213,7 +221,12 @@ class AuthService extends ChangeNotifier {
   bool get isAuthenticated => currentUser != null;
 
   AuthUser? get currentUser {
-    if (_snapshot.isGuestSession) return guestUser;
+    if (_snapshot.isGuestSession) {
+      final name = _snapshot.guestName.trim();
+      return guestUser.copyWith(
+        name: name.isEmpty ? guestUser.name : name,
+      );
+    }
     final id = _snapshot.activeUserId;
     if (id == null) return null;
     for (final user in _snapshot.users) {
@@ -294,6 +307,7 @@ class AuthService extends ChangeNotifier {
       users: List<AuthUser>.unmodifiable([..._snapshot.users, user]),
       activeUserId: user.id,
       isGuestSession: false,
+      guestName: _snapshot.guestName,
     );
     await _persist(next);
     return const AuthResult.success('Account created. Welcome to CalloraLang!');
@@ -335,6 +349,7 @@ class AuthService extends ChangeNotifier {
       users: _snapshot.users,
       activeUserId: found.id,
       isGuestSession: false,
+      guestName: _snapshot.guestName,
     );
     await _persist(next);
     return const AuthResult.success('Signed in successfully.');
@@ -369,6 +384,7 @@ class AuthService extends ChangeNotifier {
       users: List<AuthUser>.unmodifiable(updated),
       activeUserId: _snapshot.activeUserId,
       isGuestSession: _snapshot.isGuestSession,
+      guestName: _snapshot.guestName,
     );
     await _persist(next);
     return const AuthResult.success(
@@ -378,16 +394,29 @@ class AuthService extends ChangeNotifier {
 
   Future<AuthResult> updateProfileName(String newName) async {
     final current = currentUser;
-    if (current == null || current.isGuest) {
+    if (current == null) {
       return const AuthResult.failure('Sign in to customize your account profile.');
     }
     final validation = validateName(newName);
     if (validation != null) return AuthResult.failure(validation);
+    final trimmed = newName.trim();
+
+    if (current.isGuest) {
+      await _persist(
+        AuthSnapshot(
+          users: _snapshot.users,
+          activeUserId: null,
+          isGuestSession: true,
+          guestName: trimmed,
+        ),
+      );
+      return const AuthResult.success('Profile name updated.');
+    }
 
     final updated = _snapshot.users
         .map(
           (user) => user.id == current.id
-              ? user.copyWith(name: newName.trim())
+              ? user.copyWith(name: trimmed)
               : user,
         )
         .toList(growable: false);
@@ -396,6 +425,7 @@ class AuthService extends ChangeNotifier {
         users: List<AuthUser>.unmodifiable(updated),
         activeUserId: current.id,
         isGuestSession: false,
+        guestName: _snapshot.guestName,
       ),
     );
     return const AuthResult.success('Profile name updated.');
@@ -430,6 +460,7 @@ class AuthService extends ChangeNotifier {
         users: List<AuthUser>.unmodifiable(updated),
         activeUserId: current.id,
         isGuestSession: false,
+        guestName: _snapshot.guestName,
       ),
     );
     return const AuthResult.success('Password changed successfully.');
@@ -441,6 +472,7 @@ class AuthService extends ChangeNotifier {
         users: _snapshot.users,
         activeUserId: null,
         isGuestSession: true,
+        guestName: _snapshot.guestName,
       ),
     );
   }
@@ -451,6 +483,7 @@ class AuthService extends ChangeNotifier {
         users: _snapshot.users,
         activeUserId: null,
         isGuestSession: false,
+        guestName: _snapshot.guestName,
       ),
     );
   }

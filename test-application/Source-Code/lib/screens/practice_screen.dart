@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/design_elements.dart';
 import 'call_simulator_screen.dart';
 import 'english_quiz_screen.dart';
+import 'flashcard_screen.dart';
 import 'grammar_coach_screen.dart';
 import 'interview_practice_screen.dart';
 import 'listening_practice_screen.dart';
@@ -16,6 +17,7 @@ import 'shopping_conversations_screen.dart';
 import 'speaking_practice_screen.dart';
 import 'speech_to_text_screen.dart';
 import 'voice_conversation_screen.dart';
+import 'writing_practice_screen.dart';
 
 /// Practice Hub featuring all 6 AI Conversation Practice scenarios,
 /// Pronunciation/Speaking Practice, and Interactive Call Simulator drills.
@@ -142,7 +144,29 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   void _openEnglishQuiz() {
-    _pushGuarded(const EnglishQuizScreen());
+    _pushGuarded(EnglishQuizScreen(repository: widget.repository));
+  }
+
+  void _openFlashcards() {
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    _pushGuarded(
+      FlashcardScreen(
+        repository: widget.repository,
+        ttsController: tts,
+      ),
+    );
+  }
+
+  void _openWritingPractice() {
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    _pushGuarded(
+      WritingPracticeScreen(
+        repository: widget.repository,
+        ttsController: tts,
+      ),
+    );
   }
 
   void _openSpeaking() {
@@ -621,6 +645,94 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     Icon(
                       Icons.arrow_forward_rounded,
                       color: semantic.teal,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              PremiumSurfaceCard(
+                key: const ValueKey('practice_flashcards_card'),
+                accentColor: semantic.caramel,
+                padding: const EdgeInsets.all(16),
+                onTap: _openFlashcards,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.style_rounded,
+                      color: semantic.caramel,
+                      backgroundColor: semantic.violetContainer,
+                      size: 48,
+                      iconSize: 24,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Flashcards',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Flip cards for daily words, telephone phrases & saved items.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: semantic.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: semantic.caramel,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              PremiumSurfaceCard(
+                key: const ValueKey('practice_writing_card'),
+                accentColor: semantic.coral,
+                padding: const EdgeInsets.all(16),
+                onTap: _openWritingPractice,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.drive_file_rename_outline_rounded,
+                      color: semantic.coral,
+                      backgroundColor: semantic.coral.withValues(alpha: 0.12),
+                      size: 48,
+                      iconSize: 24,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Writing Practice',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Write emails, messages & answers with instant feedback and examples.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: semantic.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: semantic.coral,
                     ),
                   ],
                 ),
