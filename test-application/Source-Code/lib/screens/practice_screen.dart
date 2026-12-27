@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/design_elements.dart';
 import 'call_simulator_screen.dart';
 import 'interview_practice_screen.dart';
+import 'shopping_conversations_screen.dart';
 import 'speaking_practice_screen.dart';
 import 'voice_conversation_screen.dart';
 
@@ -79,6 +80,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
     if (tts == null) return;
     _pushGuarded(
       InterviewPracticeScreen(
+        repository: widget.repository,
+        ttsController: tts,
+      ),
+    );
+  }
+
+  void _openShoppingConversations() {
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    _pushGuarded(
+      ShoppingConversationsScreen(
         repository: widget.repository,
         ttsController: tts,
       ),
@@ -285,6 +297,50 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     Icon(
                       Icons.arrow_forward_rounded,
                       color: semantic.milkChocolate,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              PremiumSurfaceCard(
+                key: const ValueKey('practice_shopping_card'),
+                accentColor: semantic.coral,
+                padding: const EdgeInsets.all(16),
+                onTap: _openShoppingConversations,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.shopping_bag_outlined,
+                      color: semantic.coral,
+                      backgroundColor: semantic.coralContainer,
+                      size: 48,
+                      iconSize: 24,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Shopping Conversations',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '6 polite retail dialogues for clothing, groceries, checkout & returns.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: semantic.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: semantic.coral,
                     ),
                   ],
                 ),
