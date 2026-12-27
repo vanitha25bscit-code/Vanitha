@@ -451,6 +451,69 @@ abstract final class ConversationAiService {
             'Pause for one second before speaking to keep your tone steady.',
       );
     }
+    if (RegExp(r'\b(who are you|your name|what is your name)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'I am Callora, your friendly English speaking partner! I am here to chat with you anytime so you can speak naturally and build confidence.',
+        coachingTip:
+            'Try introducing yourself right back with your name and one thing you enjoy.',
+      );
+    }
+    if (RegExp(r'\b(food|eat|eating|cook|cooking|breakfast|lunch|dinner|coffee|tea)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'Talking about food always makes for a warm conversation! What is your favorite dish or drink when you want to relax?',
+        coachingTip:
+            'Use descriptive words like "homemade", "spicy", "comforting", or "fresh".',
+      );
+    }
+    if (RegExp(r'\b(weekend|saturday|sunday|holiday|vacation|morning|evening|routine)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'That sounds nice! How do you usually like to spend your free time or start your morning?',
+        coachingTip:
+            'Time words like "usually", "sometimes", and "on weekends" make routines clear.',
+      );
+    }
+    if (RegExp(r'\b(family|friend|friends|parents|brother|sister|home)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'Spending time with family and friends is so important. What is something fun you did together recently?',
+        coachingTip:
+            'Practice speaking warmly using short past-tense stories.',
+      );
+    }
+    if (RegExp(r'\b(happy|excited|great|good|awesome|wonderful|proud)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'I am so glad to hear that! Tell me what made your day feel so good.',
+        coachingTip:
+            'Sharing positive details keeps everyday English light and natural.',
+      );
+    }
+    if (RegExp(r'\b(tired|busy|stress|stressed|exhausted|long day)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'It sounds like you have had a full day. Take a deep breath—what is one simple thing that helps you unwind?',
+        coachingTip:
+            'Expressing feelings calmly is great practice for real conversations.',
+      );
+    }
+    if (RegExp(r'\b(help|advice|tip|improve|learn|fluent|practice)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'You are already doing the best thing by speaking out loud! Try short five-minute chats every day and do not worry about being perfect.',
+        coachingTip:
+            'Consistency beats perfection when building natural speaking fluency.',
+      );
+    }
 
     const prompts = [
       AiReplyResult(
@@ -475,6 +538,12 @@ abstract final class ConversationAiService {
             'Great practice! If you want a structured challenge, try saying that again in a more formal, workplace-friendly way.',
         coachingTip:
             'Formal alternatives often replace "can you" with "could you please".',
+      ),
+      AiReplyResult(
+        reply:
+            'I really like how naturally you shared that. What happened next, or how did it make you feel?',
+        coachingTip:
+            'Adding feelings and reactions makes spoken English sound friendly and real.',
       ),
     ];
     return prompts[turnIndex % prompts.length];

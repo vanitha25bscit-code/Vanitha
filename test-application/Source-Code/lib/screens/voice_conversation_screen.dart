@@ -74,14 +74,14 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
       ];
     } else {
       _scenarioId = ConversationAiService.freeVoiceScenarioId;
-      _title = 'Voice Conversation';
+      _title = 'Callora · Speaking Partner';
       _messages = [
         ChatMessage(
           isUser: false,
           text:
-              'Hello! Welcome to CalloraLang Voice Studio. Tap Start or the microphone button to speak in English, and I will reply out loud.',
+              'Hi there! I am Callora, your friendly English speaking partner. Tap the microphone whenever you are ready to chat, and I will reply out loud.',
           coachingTip:
-              'Tip: Introduce yourself, share your day, or ask to practice an interview.',
+              'Tip: Say hello, tell me about your day, or ask to practice an interview.',
           timestampIso: DateTime.now().toUtc().toIso8601String(),
         ),
       ];
