@@ -10,6 +10,7 @@ import '../widgets/design_elements.dart';
 import 'call_simulator_screen.dart';
 import 'grammar_coach_screen.dart';
 import 'interview_practice_screen.dart';
+import 'listening_practice_screen.dart';
 import 'shopping_conversations_screen.dart';
 import 'speaking_practice_screen.dart';
 import 'speech_to_text_screen.dart';
@@ -122,6 +123,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
     if (tts == null) return;
     _pushGuarded(
       GrammarCoachScreen(
+        repository: widget.repository,
+        ttsController: tts,
+      ),
+    );
+  }
+
+  void _openListeningPractice() {
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    _pushGuarded(
+      ListeningPracticeScreen(
         repository: widget.repository,
         ttsController: tts,
       ),
@@ -516,6 +528,50 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     Icon(
                       Icons.arrow_forward_rounded,
                       color: semantic.caramel,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              PremiumSurfaceCard(
+                key: const ValueKey('practice_listening_card'),
+                accentColor: semantic.milkChocolate,
+                padding: const EdgeInsets.all(16),
+                onTap: _openListeningPractice,
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.headphones_rounded,
+                      color: semantic.milkChocolate,
+                      backgroundColor: semantic.infoContainer,
+                      size: 48,
+                      iconSize: 24,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Listening Practice',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '6 everyday audio clips with normal/slow speed & quiz checks.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: semantic.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: semantic.milkChocolate,
                     ),
                   ],
                 ),
