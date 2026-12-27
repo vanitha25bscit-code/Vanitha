@@ -46,8 +46,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   late int _currentIndex;
   late double _rate;
   PhraseMatchResult? _matchResult;
+  SpeakingTarget? _customTarget;
 
-  SpeakingTarget get _target => widget.targets[_currentIndex];
+  SpeakingTarget get _target => _customTarget ?? widget.targets[_currentIndex];
 
   @override
   void initState() {
@@ -104,8 +105,66 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     _speech.cancelListening();
     _speech.clearTranscript();
     setState(() {
+      _customTarget = null;
       _currentIndex = index;
       _matchResult = null;
+    });
+  }
+
+  Future<void> _showCustomPhraseDialog() async {
+    final controller = TextEditingController(text: _customTarget?.text ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Check Custom Phrase'),
+        content: TextField(
+          key: const ValueKey('pronunciation_custom_input'),
+          controller: controller,
+          maxLines: 3,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Type any English word or sentence to practice...',
+          ),
+        ),
+        actions: [
+          if (_customTarget != null)
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop('__RESET__'),
+              child: const Text('Use Built-in'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('pronunciation_custom_save'),
+            onPressed: () {
+              final text = controller.text.trim();
+              if (text.isEmpty) return;
+              Navigator.of(dialogContext).pop(text);
+            },
+            child: const Text('Practice'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || result == null) return;
+    _speech.cancelListening();
+    _speech.clearTranscript();
+    await widget.ttsController.stop();
+    setState(() {
+      _matchResult = null;
+      if (result == '__RESET__') {
+        _customTarget = null;
+      } else {
+        _customTarget = SpeakingTarget(
+          id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+          text: result,
+          contextLabel: 'Custom Phrase',
+          meaning: 'Listen at your preferred speed, then repeat aloud.',
+        );
+      }
     });
   }
 
@@ -132,6 +191,15 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Speaking & Pronunciation'),
+            actions: [
+              IconButton(
+                key: const ValueKey('pronunciation_custom_button'),
+                tooltip: 'Check a custom phrase',
+                onPressed: _showCustomPhraseDialog,
+                icon: const Icon(Icons.edit_note_rounded),
+              ),
+              const SizedBox(width: 4),
+            ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(5),
               child: AnimatedGradientBar(
