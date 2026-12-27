@@ -41,6 +41,7 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
   late String _title;
   late List<ChatMessage> _messages;
   bool _autoSpeakReplies = true;
+  bool _continuousMode = false;
   bool _isSending = false;
 
   @override
@@ -198,6 +199,10 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
         rate: widget.repository.state.speechRate,
       );
     }
+
+    if (_continuousMode && mounted && !_speech.isListening) {
+      await _startVoice();
+    }
   }
 
   void _resetConversation() {
@@ -215,10 +220,8 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
-      _scrollController.animateTo(
+      _scrollController.jumpTo(
         _scrollController.position.maxScrollExtent + 120,
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
       );
     });
   }
@@ -294,6 +297,26 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
                                 ),
                               ),
                             ],
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('voice_continuous_toggle'),
+                          tooltip: _continuousMode
+                              ? 'Disable hands-free mode'
+                              : 'Enable hands-free mode',
+                          onPressed: () {
+                            setState(
+                              () => _continuousMode = !_continuousMode,
+                            );
+                          },
+                          icon: Icon(
+                            _continuousMode
+                                ? Icons.headset_mic_rounded
+                                : Icons.headset_off_outlined,
+                            color: _continuousMode
+                                ? const Color(0xFFF7E8D8)
+                                : Colors.white.withValues(alpha: 0.72),
+                            size: 20,
                           ),
                         ),
                         IconButton(
