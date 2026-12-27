@@ -38,7 +38,14 @@ class PracticeScreen extends StatefulWidget {
 }
 
 class _PracticeScreenState extends State<PracticeScreen> {
+  final TextEditingController _searchController = TextEditingController();
   bool _isOpening = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pushGuarded(Widget screen) async {
     if (_isOpening || !mounted) return;
@@ -168,41 +175,68 @@ class _PracticeScreenState extends State<PracticeScreen> {
         final theme = Theme.of(context);
         final semantic = context.semanticColors;
         final progress = widget.repository.state;
-        final scenarios = curriculumTopics.where((t) => t.hasPractice).toList();
+        final query = _searchController.text.trim().toLowerCase();
+        final aiScenarios = query.isEmpty
+            ? ConversationAiService.scenarios
+            : ConversationAiService.scenarios.where((s) {
+                return s.title.toLowerCase().contains(query) ||
+                    s.subtitle.toLowerCase().contains(query) ||
+                    s.roleLabel.toLowerCase().contains(query) ||
+                    s.difficulty.toLowerCase().contains(query);
+              }).toList();
+        final scenarios = curriculumTopics.where((t) {
+          if (!t.hasPractice) return false;
+          if (query.isEmpty) return true;
+          return t.title.toLowerCase().contains(query) ||
+              t.overview.toLowerCase().contains(query) ||
+              t.difficulty.toLowerCase().contains(query);
+        }).toList();
         final recent = progress.practiceHistory.take(3).toList();
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
-            FadeSlideEntrance(
-              child: GradientHeroBanner(
+            TextField(
+              key: const ValueKey('practice_search_field'),
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Search topics, calls, or conversations...',
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: semantic.royalBlue,
+                ),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        icon: const Icon(Icons.close_rounded, size: 19),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                      ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (query.isEmpty)
+              GradientHeroBanner(
                 gradient: semantic.practiceGradient,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(
-                            Icons.headset_mic_rounded,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                        const Spacer(),
-                        const AcousticWaveGraphic(
-                          color: Colors.white,
-                          width: 52,
-                          height: 22,
-                          opacity: 0.72,
-                        ),
-                      ],
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.headset_mic_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -238,8 +272,37 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 22),
+            if (query.isEmpty) const SizedBox(height: 22),
+            if (query.isNotEmpty && aiScenarios.isEmpty && scenarios.isEmpty) ...[
+              const SizedBox(height: 8),
+              PremiumSurfaceCard(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 36,
+                      color: semantic.textMuted,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'No matching topics or conversations found.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {});
+                      },
+                      child: const Text('Clear search'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Pronunciation Practice highlight card
             PremiumSurfaceCard(
@@ -483,9 +546,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 mainAxisSpacing: 10,
                 childAspectRatio: 1.15,
               ),
-              itemCount: ConversationAiService.scenarios.length,
+              itemCount: aiScenarios.length,
               itemBuilder: (context, index) {
-                final scenario = ConversationAiService.scenarios[index];
+                final scenario = aiScenarios[index];
                 final accent = semantic.accentForCategory(scenario.categoryKey);
                 final bg = semantic.containerForCategory(scenario.categoryKey);
                 return PremiumSurfaceCard(
