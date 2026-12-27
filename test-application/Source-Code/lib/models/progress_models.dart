@@ -65,22 +65,139 @@ class PracticeRecord {
 }
 
 @immutable
+class ChatMessage {
+  const ChatMessage({
+    required this.isUser,
+    required this.text,
+    required this.timestampIso,
+    this.coachingTip,
+  });
+
+  final bool isUser;
+  final String text;
+  final String timestampIso;
+  final String? coachingTip;
+
+  Map<String, dynamic> toJson() => {
+        'isUser': isUser,
+        'text': text,
+        'timestampIso': timestampIso,
+        if (coachingTip != null) 'coachingTip': coachingTip,
+      };
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    return ChatMessage(
+      isUser: json['isUser'] == true,
+      text: (json['text'] as String?) ?? '',
+      timestampIso: (json['timestampIso'] as String?) ??
+          DateTime.now().toUtc().toIso8601String(),
+      coachingTip: json['coachingTip'] as String?,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChatMessage &&
+          other.isUser == isUser &&
+          other.text == text &&
+          other.timestampIso == timestampIso &&
+          other.coachingTip == coachingTip;
+
+  @override
+  int get hashCode => Object.hash(isUser, text, timestampIso, coachingTip);
+}
+
+@immutable
+class ConversationSession {
+  const ConversationSession({
+    required this.id,
+    required this.scenarioId,
+    required this.title,
+    required this.messages,
+    required this.updatedAtIso,
+  });
+
+  final String id;
+  final String scenarioId;
+  final String title;
+  final List<ChatMessage> messages;
+  final String updatedAtIso;
+
+  int get userTurnCount => messages.where((m) => m.isUser).length;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'scenarioId': scenarioId,
+        'title': title,
+        'messages': messages.map((m) => m.toJson()).toList(),
+        'updatedAtIso': updatedAtIso,
+      };
+
+  factory ConversationSession.fromJson(Map<String, dynamic> json) {
+    final rawMessages = json['messages'];
+    final messages = <ChatMessage>[];
+    if (rawMessages is List) {
+      for (final item in rawMessages) {
+        if (item is Map<String, dynamic>) {
+          messages.add(ChatMessage.fromJson(item));
+        } else if (item is Map) {
+          messages.add(ChatMessage.fromJson(Map<String, dynamic>.from(item)));
+        }
+      }
+    }
+    return ConversationSession(
+      id: (json['id'] as String?) ?? '',
+      scenarioId: (json['scenarioId'] as String?) ?? 'voice_free',
+      title: (json['title'] as String?) ?? 'Voice Conversation',
+      messages: List<ChatMessage>.unmodifiable(messages),
+      updatedAtIso: (json['updatedAtIso'] as String?) ??
+          DateTime.now().toUtc().toIso8601String(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConversationSession &&
+          other.id == id &&
+          other.scenarioId == scenarioId &&
+          other.title == title &&
+          other.updatedAtIso == updatedAtIso &&
+          other.messages.length == messages.length;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, scenarioId, title, updatedAtIso, messages.length);
+}
+
+@immutable
 class UserProgress {
   const UserProgress({
     this.completedTopicIds = const <String>{},
     this.learnedPhraseIds = const <String>{},
     this.bookmarkedPhraseIds = const <String>{},
+    this.practicedPhraseIds = const <String>{},
+    this.learnedWordIds = const <String>{},
+    this.bookmarkedWordIds = const <String>{},
     this.topicNotes = const <String, String>{},
     this.practiceHistory = const <PracticeRecord>[],
+    this.conversationHistory = const <ConversationSession>[],
     this.themeModeName = 'system',
+    this.speechRate = 0.48,
   });
 
   final Set<String> completedTopicIds;
   final Set<String> learnedPhraseIds;
   final Set<String> bookmarkedPhraseIds;
+  final Set<String> practicedPhraseIds;
+  final Set<String> learnedWordIds;
+  final Set<String> bookmarkedWordIds;
   final Map<String, String> topicNotes;
   final List<PracticeRecord> practiceHistory;
+  final List<ConversationSession> conversationHistory;
   final String themeModeName;
+  final double speechRate;
 
   static const supportedThemeModes = <String>{'system', 'light', 'dark'};
   static const storageKey = 'calloralang_progress_v1';
@@ -94,6 +211,13 @@ class UserProgress {
   bool isPhraseBookmarked(String phraseId) =>
       bookmarkedPhraseIds.contains(phraseId);
 
+  bool isPhrasePracticed(String phraseId) =>
+      practicedPhraseIds.contains(phraseId);
+
+  bool isWordLearned(String wordId) => learnedWordIds.contains(wordId);
+
+  bool isWordBookmarked(String wordId) => bookmarkedWordIds.contains(wordId);
+
   String noteFor(String topicId) => topicNotes[topicId] ?? '';
 
   int get completedTopicsCount => completedTopicIds.length;
@@ -102,23 +226,41 @@ class UserProgress {
 
   int get bookmarkedPhrasesCount => bookmarkedPhraseIds.length;
 
+  int get practicedPhrasesCount => practicedPhraseIds.length;
+
+  int get learnedWordsCount => learnedWordIds.length;
+
+  int get bookmarkedWordsCount => bookmarkedWordIds.length;
+
   int get practiceSessionsCount => practiceHistory.length;
+
+  int get conversationSessionsCount => conversationHistory.length;
 
   UserProgress copyWith({
     Set<String>? completedTopicIds,
     Set<String>? learnedPhraseIds,
     Set<String>? bookmarkedPhraseIds,
+    Set<String>? practicedPhraseIds,
+    Set<String>? learnedWordIds,
+    Set<String>? bookmarkedWordIds,
     Map<String, String>? topicNotes,
     List<PracticeRecord>? practiceHistory,
+    List<ConversationSession>? conversationHistory,
     String? themeModeName,
+    double? speechRate,
   }) {
     return UserProgress(
       completedTopicIds: completedTopicIds ?? this.completedTopicIds,
       learnedPhraseIds: learnedPhraseIds ?? this.learnedPhraseIds,
       bookmarkedPhraseIds: bookmarkedPhraseIds ?? this.bookmarkedPhraseIds,
+      practicedPhraseIds: practicedPhraseIds ?? this.practicedPhraseIds,
+      learnedWordIds: learnedWordIds ?? this.learnedWordIds,
+      bookmarkedWordIds: bookmarkedWordIds ?? this.bookmarkedWordIds,
       topicNotes: topicNotes ?? this.topicNotes,
       practiceHistory: practiceHistory ?? this.practiceHistory,
+      conversationHistory: conversationHistory ?? this.conversationHistory,
       themeModeName: themeModeName ?? this.themeModeName,
+      speechRate: speechRate ?? this.speechRate,
     );
   }
 
@@ -146,6 +288,24 @@ class UserProgress {
     return copyWith(bookmarkedPhraseIds: next);
   }
 
+  UserProgress markPhrasePracticed(String phraseId) {
+    if (practicedPhraseIds.contains(phraseId)) return this;
+    final next = Set<String>.from(practicedPhraseIds)..add(phraseId);
+    return copyWith(practicedPhraseIds: next);
+  }
+
+  UserProgress toggleWordLearned(String wordId) {
+    final next = Set<String>.from(learnedWordIds);
+    if (!next.remove(wordId)) next.add(wordId);
+    return copyWith(learnedWordIds: next);
+  }
+
+  UserProgress toggleWordBookmarked(String wordId) {
+    final next = Set<String>.from(bookmarkedWordIds);
+    if (!next.remove(wordId)) next.add(wordId);
+    return copyWith(bookmarkedWordIds: next);
+  }
+
   UserProgress saveNote(String topicId, String note) {
     final trimmed = note.trim();
     final next = Map<String, String>.from(topicNotes);
@@ -163,13 +323,32 @@ class UserProgress {
     return copyWith(practiceHistory: next);
   }
 
+  UserProgress upsertConversationSession(ConversationSession session) {
+    final filtered =
+        conversationHistory.where((item) => item.id != session.id).toList();
+    final next = <ConversationSession>[session, ...filtered];
+    if (next.length > 25) next.removeRange(25, next.length);
+    return copyWith(conversationHistory: List<ConversationSession>.unmodifiable(next));
+  }
+
+  UserProgress deleteConversationSession(String sessionId) {
+    final next = conversationHistory
+        .where((item) => item.id != sessionId)
+        .toList(growable: false);
+    return copyWith(conversationHistory: next);
+  }
+
   UserProgress clearLearnerData() {
     return copyWith(
       completedTopicIds: const <String>{},
       learnedPhraseIds: const <String>{},
       bookmarkedPhraseIds: const <String>{},
+      practicedPhraseIds: const <String>{},
+      learnedWordIds: const <String>{},
+      bookmarkedWordIds: const <String>{},
       topicNotes: const <String, String>{},
       practiceHistory: const <PracticeRecord>[],
+      conversationHistory: const <ConversationSession>[],
     );
   }
 
@@ -177,14 +356,24 @@ class UserProgress {
         'completedTopicIds': completedTopicIds.toList()..sort(),
         'learnedPhraseIds': learnedPhraseIds.toList()..sort(),
         'bookmarkedPhraseIds': bookmarkedPhraseIds.toList()..sort(),
+        'practicedPhraseIds': practicedPhraseIds.toList()..sort(),
+        'learnedWordIds': learnedWordIds.toList()..sort(),
+        'bookmarkedWordIds': bookmarkedWordIds.toList()..sort(),
         'topicNotes': topicNotes,
         'practiceHistory':
             practiceHistory.map((record) => record.toJson()).toList(),
+        'conversationHistory':
+            conversationHistory.map((session) => session.toJson()).toList(),
         'themeModeName': themeModeName,
+        'speechRate': speechRate,
       };
 
   factory UserProgress.fromJson(Map<String, dynamic> json) {
     final themeName = json['themeModeName'];
+    final rawRate = json['speechRate'];
+    final speechRate = rawRate is num
+        ? rawRate.toDouble().clamp(0.25, 0.75)
+        : 0.48;
     final notes = <String, String>{};
     final rawNotes = json['topicNotes'];
     if (rawNotes is Map) {
@@ -198,11 +387,17 @@ class UserProgress {
       completedTopicIds: _readStringSet(json['completedTopicIds']),
       learnedPhraseIds: _readStringSet(json['learnedPhraseIds']),
       bookmarkedPhraseIds: _readStringSet(json['bookmarkedPhraseIds']),
+      practicedPhraseIds: _readStringSet(json['practicedPhraseIds']),
+      learnedWordIds: _readStringSet(json['learnedWordIds']),
+      bookmarkedWordIds: _readStringSet(json['bookmarkedWordIds']),
       topicNotes: notes,
       practiceHistory: _readRecords(json['practiceHistory']),
-      themeModeName: themeName is String && supportedThemeModes.contains(themeName)
-          ? themeName
-          : 'system',
+      conversationHistory: _readConversations(json['conversationHistory']),
+      themeModeName:
+          themeName is String && supportedThemeModes.contains(themeName)
+              ? themeName
+              : 'system',
+      speechRate: speechRate,
     );
   }
 
@@ -213,18 +408,28 @@ class UserProgress {
           _sameSet(other.completedTopicIds, completedTopicIds) &&
           _sameSet(other.learnedPhraseIds, learnedPhraseIds) &&
           _sameSet(other.bookmarkedPhraseIds, bookmarkedPhraseIds) &&
+          _sameSet(other.practicedPhraseIds, practicedPhraseIds) &&
+          _sameSet(other.learnedWordIds, learnedWordIds) &&
+          _sameSet(other.bookmarkedWordIds, bookmarkedWordIds) &&
           _sameMap(other.topicNotes, topicNotes) &&
           _sameList(other.practiceHistory, practiceHistory) &&
-          other.themeModeName == themeModeName;
+          _sameList(other.conversationHistory, conversationHistory) &&
+          other.themeModeName == themeModeName &&
+          (other.speechRate - speechRate).abs() < 0.0001;
 
   @override
   int get hashCode => Object.hash(
         Object.hashAll(completedTopicIds),
         Object.hashAll(learnedPhraseIds),
         Object.hashAll(bookmarkedPhraseIds),
+        Object.hashAll(practicedPhraseIds),
+        Object.hashAll(learnedWordIds),
+        Object.hashAll(bookmarkedWordIds),
         Object.hashAll(topicNotes.entries),
         Object.hashAll(practiceHistory),
+        Object.hashAll(conversationHistory),
         themeModeName,
+        speechRate,
       );
 
   static Set<String> _readStringSet(Object? value) {
@@ -245,6 +450,20 @@ class UserProgress {
     return List<PracticeRecord>.unmodifiable(records);
   }
 
+  static List<ConversationSession> _readConversations(Object? value) {
+    if (value is! List) return const <ConversationSession>[];
+    final sessions = <ConversationSession>[];
+    for (final item in value) {
+      if (item is Map<String, dynamic>) {
+        sessions.add(ConversationSession.fromJson(item));
+      } else if (item is Map) {
+        sessions
+            .add(ConversationSession.fromJson(Map<String, dynamic>.from(item)));
+      }
+    }
+    return List<ConversationSession>.unmodifiable(sessions);
+  }
+
   static bool _sameSet(Set<String> a, Set<String> b) {
     if (a.length != b.length) return false;
     return a.every(b.contains);
@@ -258,7 +477,7 @@ class UserProgress {
     return true;
   }
 
-  static bool _sameList(List<PracticeRecord> a, List<PracticeRecord> b) {
+  static bool _sameList<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i] != b[i]) return false;

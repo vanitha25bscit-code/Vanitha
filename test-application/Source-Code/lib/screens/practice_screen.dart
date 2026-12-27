@@ -2,86 +2,188 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/curriculum_data.dart';
 import '../models/topic_models.dart';
+import '../services/conversation_ai_service.dart';
 import '../services/progress_repository.dart';
+import '../services/voice_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/design_elements.dart';
 import 'call_simulator_screen.dart';
+import 'speaking_practice_screen.dart';
+import 'voice_conversation_screen.dart';
 
-/// Scenario launcher for interactive telephone roleplay sessions.
-class PracticeScreen extends StatelessWidget {
-  const PracticeScreen({super.key, required this.repository});
+/// Practice Hub featuring all 6 AI Conversation Practice scenarios,
+/// Pronunciation/Speaking Practice, and Interactive Call Simulator drills.
+class PracticeScreen extends StatefulWidget {
+  const PracticeScreen({
+    super.key,
+    required this.repository,
+    this.ttsController,
+    this.onOpenScenario,
+    this.onOpenSpeakingPractice,
+    this.onOpenHistory,
+  });
 
   final ProgressRepository repository;
+  final TtsController? ttsController;
+  final ValueChanged<AiScenario>? onOpenScenario;
+  final VoidCallback? onOpenSpeakingPractice;
+  final VoidCallback? onOpenHistory;
 
-  Future<void> _openSimulator(
-    BuildContext context,
-    ConversationTopic topic,
-  ) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CallSimulatorScreen(
-          repository: repository,
-          topic: topic,
-        ),
+  @override
+  State<PracticeScreen> createState() => _PracticeScreenState();
+}
+
+class _PracticeScreenState extends State<PracticeScreen> {
+  bool _isOpening = false;
+
+  Future<void> _pushGuarded(Widget screen) async {
+    if (_isOpening || !mounted) return;
+    _isOpening = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => screen),
+      );
+    } finally {
+      _isOpening = false;
+    }
+  }
+
+  Future<void> _openSimulator(ConversationTopic topic) {
+    return _pushGuarded(
+      CallSimulatorScreen(
+        repository: widget.repository,
+        topic: topic,
       ),
     );
+  }
+
+  void _openScenario(AiScenario scenario) {
+    if (widget.onOpenScenario != null) {
+      widget.onOpenScenario!(scenario);
+      return;
+    }
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    _pushGuarded(
+      VoiceConversationScreen(
+        repository: widget.repository,
+        ttsController: tts,
+        scenario: scenario,
+      ),
+    );
+  }
+
+  void _openSpeaking() {
+    if (widget.onOpenSpeakingPractice != null) {
+      widget.onOpenSpeakingPractice!();
+      return;
+    }
+    final tts = widget.ttsController;
+    if (tts == null) return;
+    final targets = allCurriculumPhrases
+        .map(
+          (p) => SpeakingTarget(
+            id: p.id,
+            text: p.phrase,
+            contextLabel:
+                findTopicById(p.topicId)?.title ?? 'Telephone Practice',
+            meaning: p.meaning,
+          ),
+        )
+        .toList();
+    _pushGuarded(
+      SpeakingPracticeScreen(
+        repository: widget.repository,
+        ttsController: tts,
+        targets: targets,
+      ),
+    );
+  }
+
+  IconData _iconForScenario(String key) {
+    return switch (key) {
+      'interview' => Icons.badge_outlined,
+      'office' => Icons.business_center_outlined,
+      'telephone' => Icons.phone_in_talk_rounded,
+      'shopping' => Icons.shopping_bag_outlined,
+      'college' => Icons.school_outlined,
+      'daily' => Icons.coffee_outlined,
+      _ => Icons.forum_outlined,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: repository,
+      listenable: widget.repository,
       builder: (context, _) {
         final theme = Theme.of(context);
-        final colorScheme = theme.colorScheme;
-        final progress = repository.state;
+        final semantic = context.semanticColors;
+        final progress = widget.repository.state;
         final scenarios = curriculumTopics.where((t) => t.hasPractice).toList();
         final recent = progress.practiceHistory.take(3).toList();
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(22),
+            FadeSlideEntrance(
+              child: GradientHeroBanner(
+                gradient: semantic.practiceGradient,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: colorScheme.primaryContainer,
-                      foregroundColor: colorScheme.onPrimaryContainer,
-                      child: const Icon(Icons.headset_mic_rounded, size: 30),
+                    Row(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.headset_mic_rounded,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                        const Spacer(),
+                        const AcousticWaveGraphic(
+                          color: Colors.white,
+                          width: 52,
+                          height: 22,
+                          opacity: 0.72,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     Text(
                       'Interactive Call Simulator',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge?.copyWith(
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
-                      'Respond turn-by-turn to realistic caller prompts, receive instant etiquette coaching, and save your practice scores offline.',
-                      textAlign: TextAlign.center,
+                      'Practice AI roleplay scenarios, speaking drills, and guided telephone simulations offline.',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.45,
+                        color: Colors.white.withValues(alpha: 0.87),
+                        height: 1.46,
                       ),
                     ),
                     const SizedBox(height: 16),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      alignment: WrapAlignment.center,
                       children: [
-                        Chip(
-                          avatar: const Icon(Icons.quiz_outlined, size: 16),
-                          label: Text('$totalPracticePrompts prompts'),
+                        HeroBadgePill(
+                          icon: Icons.psychology_outlined,
+                          label: '${ConversationAiService.scenarios.length} AI SCENARIOS',
                         ),
-                        Chip(
-                          avatar: const Icon(Icons.history_rounded, size: 16),
-                          label: Text(
-                            '${progress.practiceSessionsCount} sessions saved',
-                          ),
+                        HeroBadgePill(
+                          icon: Icons.quiz_outlined,
+                          label: '$totalPracticePrompts PROMPTS',
                         ),
                       ],
                     ),
@@ -90,132 +192,232 @@ class PracticeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            Text(
-              'Choose a Scenario',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 12),
-            for (final topic in scenarios) ...[
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _openSimulator(context, topic),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
+
+            // Pronunciation Practice highlight card
+            PremiumSurfaceCard(
+              accentColor: semantic.coral,
+              padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
+              onTap: _openSpeaking,
+              child: Row(
+                children: [
+                  AccentIconBadge(
+                    icon: Icons.mic_rounded,
+                    color: semantic.coral,
+                    backgroundColor: semantic.coralContainer,
+                    size: 46,
+                    iconSize: 22,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        CircleAvatar(
-                          backgroundColor: colorScheme.secondaryContainer,
-                          foregroundColor: colorScheme.onSecondaryContainer,
-                          child: const Icon(Icons.phone_in_talk_rounded),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                topic.title,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${categoryTitleFor(topic.categoryId)} · ${topic.difficulty}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  Chip(
-                                    visualDensity: VisualDensity.compact,
-                                    label: Text(
-                                      '${topic.practicePrompts.length} prompts',
-                                    ),
-                                  ),
-                                  if (progress.isTopicCompleted(topic.id))
-                                    Chip(
-                                      visualDensity: VisualDensity.compact,
-                                      avatar: const Icon(
-                                        Icons.check_circle_rounded,
-                                        size: 14,
-                                      ),
-                                      label: const Text('Completed'),
-                                    ),
-                                ],
-                              ),
-                            ],
+                        Text(
+                          'Pronunciation & Speaking Practice',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        Icon(
-                          Icons.play_circle_outline_rounded,
-                          color: colorScheme.primary,
+                        const SizedBox(height: 3),
+                        Text(
+                          'Listen via TTS, speak into your mic, and review word-match feedback. (${progress.practicedPhrasesCount} done)',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: semantic.textMuted,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            const SizedBox(height: 10),
-            Text(
-              'Recent Practice',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+                  Icon(Icons.arrow_forward_rounded, color: semantic.coral),
+                ],
               ),
             ),
+            const SizedBox(height: 24),
+
+            // 6 AI Conversation Scenarios
+            SectionHeader(
+              title: 'AI Conversation Practice',
+              subtitle: 'Real-life voice & chat roleplay scenarios',
+              accentColor: semantic.caramel,
+              trailing: widget.onOpenHistory != null
+                  ? TextButton.icon(
+                      onPressed: widget.onOpenHistory,
+                      icon: const Icon(Icons.history_rounded, size: 16),
+                      label: const Text('History'),
+                    )
+                  : null,
+            ),
             const SizedBox(height: 12),
-            if (recent.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Row(
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1.15,
+              ),
+              itemCount: ConversationAiService.scenarios.length,
+              itemBuilder: (context, index) {
+                final scenario = ConversationAiService.scenarios[index];
+                final accent = semantic.accentForCategory(scenario.categoryKey);
+                final bg = semantic.containerForCategory(scenario.categoryKey);
+                return PremiumSurfaceCard(
+                  padding: const EdgeInsets.all(14),
+                  borderRadius: 18,
+                  onTap: () => _openScenario(scenario),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.history_toggle_off_rounded,
-                        color: colorScheme.onSurfaceVariant,
+                      AccentIconBadge(
+                        icon: _iconForScenario(scenario.categoryKey),
+                        color: accent,
+                        backgroundColor: bg,
+                        size: 38,
+                        iconSize: 19,
+                        borderRadius: 11,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'No practice attempts yet. Finish a call to save your first score here.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                      const Spacer(),
+                      Text(
+                        scenario.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        scenario.difficulty,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          color: accent,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
                   ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+
+            // Existing Multiple-choice Call Simulator Scenarios
+            SectionHeader(
+              title: 'Choose a Scenario',
+              subtitle: '${scenarios.length} guided call simulator drills',
+              accentColor: semantic.teal,
+            ),
+            const SizedBox(height: 12),
+            for (final topic in scenarios) ...[
+              _ScenarioCard(
+                topic: topic,
+                isCompleted: progress.isTopicCompleted(topic.id),
+                onTap: () => _openSimulator(topic),
+              ),
+              const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 14),
+            SectionHeader(
+              title: 'Recent Practice',
+              subtitle: 'Your latest simulated call evaluations',
+              accentColor: semantic.milkChocolate,
+            ),
+            const SizedBox(height: 12),
+            if (recent.isEmpty)
+              PremiumSurfaceCard(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    AccentIconBadge(
+                      icon: Icons.history_toggle_off_rounded,
+                      color: semantic.caramel,
+                      backgroundColor: semantic.violetContainer,
+                      size: 42,
+                      iconSize: 20,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        'No practice attempts yet. Finish a call to save your first score here.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: semantic.textMuted,
+                          height: 1.44,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               )
             else
               for (final record in recent) ...[
-                Card(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    leading: CircleAvatar(
-                      backgroundColor: colorScheme.primaryContainer,
-                      foregroundColor: colorScheme.onPrimaryContainer,
-                      child: Text('${(record.score * 100).round()}'),
-                    ),
-                    title: Text(
-                      record.topicTitle,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      '${record.correctCount}/${record.totalCount} correct · ${_formatDate(record.completedAtIso)}',
-                    ),
-                  ),
+                Builder(
+                  builder: (context) {
+                    final scoreAccent = semantic.accentForScore(record.score);
+                    final topic = findTopicById(record.topicId);
+                    return PremiumSurfaceCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      onTap: topic != null && topic.hasPractice
+                          ? () => _openSimulator(topic)
+                          : null,
+                      child: Row(
+                        children: [
+                          AnimatedProgressRing(
+                            value: record.score,
+                            size: 48,
+                            strokeWidth: 4.5,
+                            activeColor: scoreAccent,
+                            trackColor: semantic.cardBorder,
+                            center: Text(
+                              '${(record.score * 100).round()}%',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: scoreAccent,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  record.topicTitle,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${record.correctCount}/${record.totalCount} correct · ${_formatDate(record.completedAtIso)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: semantic.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (topic != null && topic.hasPractice) ...[
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.replay_rounded,
+                              size: 18,
+                              color: scoreAccent,
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 10),
               ],
@@ -231,5 +433,117 @@ class PracticeScreen extends StatelessWidget {
     final hour = date.hour.toString().padLeft(2, '0');
     final minute = date.minute.toString().padLeft(2, '0');
     return '${date.day}/${date.month}/${date.year} $hour:$minute';
+  }
+}
+
+class _ScenarioCard extends StatelessWidget {
+  const _ScenarioCard({
+    required this.topic,
+    required this.isCompleted,
+    required this.onTap,
+  });
+
+  final ConversationTopic topic;
+  final bool isCompleted;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final category = categoryForTopic(topic);
+    final categoryKey = category?.categoryKey ?? '';
+    final accent = semantic.accentForCategory(categoryKey);
+    final container = semantic.containerForCategory(categoryKey);
+    final diffAccent = semantic.accentForDifficulty(topic.difficulty);
+    final diffContainer = semantic.containerForDifficulty(topic.difficulty);
+
+    return PremiumSurfaceCard(
+      padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+      accentColor: isCompleted ? semantic.teal : accent,
+      onTap: onTap,
+      child: Row(
+        children: [
+          AccentIconBadge(
+            icon: iconForCategory(categoryKey),
+            color: accent,
+            backgroundColor: container,
+            size: 46,
+            iconSize: 21,
+            borderRadius: 14,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  topic.title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  categoryTitleFor(topic.categoryId),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: semantic.textMuted,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    MetaPill(
+                      label: topic.difficulty,
+                      backgroundColor: diffContainer,
+                      foregroundColor: diffAccent,
+                      borderColor: diffAccent.withValues(alpha: 0.2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3.5,
+                      ),
+                    ),
+                    MetaPill(
+                      label: '${topic.practicePrompts.length} prompts',
+                      foregroundColor: semantic.textMuted,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3.5,
+                      ),
+                    ),
+                    if (isCompleted)
+                      MetaPill(
+                        icon: Icons.check_circle_rounded,
+                        label: 'Completed',
+                        backgroundColor: semantic.successContainer,
+                        foregroundColor: semantic.teal,
+                        borderColor: semantic.teal.withValues(alpha: 0.22),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3.5,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+              border: Border.all(color: accent.withValues(alpha: 0.24)),
+            ),
+            child: Icon(Icons.play_arrow_rounded, color: accent, size: 22),
+          ),
+        ],
+      ),
+    );
   }
 }

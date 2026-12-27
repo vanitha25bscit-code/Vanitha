@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -84,6 +85,7 @@ class ProgressRepository extends ChangeNotifier {
   UserProgress _state = UserProgress.empty();
   bool _isLoaded = false;
   Object? _lastError;
+  Future<void> _updateQueue = Future<void>.value();
 
   UserProgress get state => _state;
   bool get isLoaded => _isLoaded;
@@ -101,16 +103,21 @@ class ProgressRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> update(UserProgress Function(UserProgress current) updater) async {
-    final next = updater(_state);
-    try {
-      await _store.save(next);
-      _state = next;
-      _lastError = null;
-    } catch (error) {
-      _lastError = error;
-    }
-    notifyListeners();
+  Future<void> update(UserProgress Function(UserProgress current) updater) {
+    final completer = Completer<void>();
+    _updateQueue = _updateQueue.then((_) async {
+      try {
+        final next = updater(_state);
+        await _store.save(next);
+        _state = next;
+        _lastError = null;
+      } catch (error) {
+        _lastError = error;
+      }
+      notifyListeners();
+      completer.complete();
+    });
+    return completer.future;
   }
 
   Future<void> toggleTopicCompleted(String topicId) {
@@ -127,6 +134,38 @@ class ProgressRepository extends ChangeNotifier {
 
   Future<void> togglePhraseBookmarked(String phraseId) {
     return update((current) => current.togglePhraseBookmarked(phraseId));
+  }
+
+  Future<void> markPhrasePracticed(String phraseId) {
+    return update((current) => current.markPhrasePracticed(phraseId));
+  }
+
+  Future<void> toggleWordLearned(String wordId) {
+    return update((current) => current.toggleWordLearned(wordId));
+  }
+
+  Future<void> toggleWordBookmarked(String wordId) {
+    return update((current) => current.toggleWordBookmarked(wordId));
+  }
+
+  Future<void> saveConversationSession(ConversationSession session) {
+    return update((current) => current.upsertConversationSession(session));
+  }
+
+  Future<void> deleteConversationSession(String sessionId) {
+    return update((current) => current.deleteConversationSession(sessionId));
+  }
+
+  Future<void> clearConversationHistory() {
+    return update(
+      (current) =>
+          current.copyWith(conversationHistory: const <ConversationSession>[]),
+    );
+  }
+
+  Future<void> setSpeechRate(double rate) {
+    final clamped = rate.clamp(0.25, 0.75);
+    return update((current) => current.copyWith(speechRate: clamped));
   }
 
   Future<void> saveTopicNote(String topicId, String note) {

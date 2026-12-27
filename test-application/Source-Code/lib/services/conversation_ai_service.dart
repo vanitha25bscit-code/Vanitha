@@ -1,0 +1,482 @@
+import 'package:flutter/foundation.dart';
+
+/// Metadata describing an interactive AI conversation practice scenario.
+@immutable
+class AiScenario {
+  const AiScenario({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.categoryKey,
+    required this.difficulty,
+    required this.roleLabel,
+    required this.openingLine,
+    required this.openingTip,
+    required this.starterReplies,
+    required this.followUpBank,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final String categoryKey;
+  final String difficulty;
+  final String roleLabel;
+  final String openingLine;
+  final String openingTip;
+  final List<String> starterReplies;
+  final List<(String reply, String tip)> followUpBank;
+}
+
+@immutable
+class AiReplyResult {
+  const AiReplyResult({
+    required this.reply,
+    required this.coachingTip,
+  });
+
+  final String reply;
+  final String coachingTip;
+}
+
+/// On-device conversational response engine supporting free Voice Conversation
+/// and 6 structured English practice scenarios.
+///
+/// Transparency note: This engine runs 100% locally with zero API keys.
+/// Connecting a live cloud LLM (e.g., Gemini or OpenAI) requires configuring
+/// an external API endpoint and key.
+abstract final class ConversationAiService {
+  static const String freeVoiceScenarioId = 'voice_free';
+
+  static const List<AiScenario> scenarios = [
+    AiScenario(
+      id: 'job_interview',
+      title: 'Job Interview',
+      subtitle: 'Introduce yourself, explain strengths, and answer politely.',
+      categoryKey: 'interview',
+      difficulty: 'Intermediate',
+      roleLabel: 'Interviewer',
+      openingLine:
+          'Good morning! Thank you for joining us today. Could you start by telling me a little about yourself and your background?',
+      openingTip:
+          'Keep your introduction concise: degree/role, one key strength, and why you want this position.',
+      starterReplies: [
+        'I am a final-year computer science student passionate about mobile apps.',
+        'Thank you for having me. I enjoy solving problems and working in teams.',
+        'I recently completed a project building an English learning app.',
+      ],
+      followUpBank: [
+        (
+          'That sounds impressive! What would you say is your strongest technical or communication skill?',
+          'Support your skill with one short real-life example.'
+        ),
+        (
+          'Great answer. Can you share a challenge you faced on a project and how you handled it?',
+          'Use the Problem → Action → Result structure.'
+        ),
+        (
+          'I appreciate the clarity. Where do you see yourself growing over the next two years?',
+          'Connect your personal growth to skills the team values.'
+        ),
+        (
+          'Thank you for sharing that. Do you have any questions for me about the role or our team?',
+          'Asking one thoughtful question shows genuine interest.'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'office_conversation',
+      title: 'Office Conversation',
+      subtitle: 'Discuss deadlines, collaborate, and give crisp status updates.',
+      categoryKey: 'office',
+      difficulty: 'Intermediate',
+      roleLabel: 'Team Lead',
+      openingLine:
+          'Hi! Do you have a quick minute to talk about the weekly presentation update?',
+      openingTip:
+          'Acknowledge availability clearly and mention your current progress right away.',
+      starterReplies: [
+        'Sure, I have finished the first draft and I am reviewing the slides.',
+        'Yes, of course. Would you like me to walk through the key points?',
+        'Good morning! I am waiting for one chart before finalizing it.',
+      ],
+      followUpBank: [
+        (
+          'Thanks for the update. Is there anything currently blocking your progress that I can help unblock?',
+          'State blockers directly without blaming teammates.'
+        ),
+        (
+          'That makes sense. Do you think we can review the final version by Thursday afternoon?',
+          'Give a realistic time commitment or suggest a backup time.'
+        ),
+        (
+          'Sounds like a solid plan. Could you send a short summary email to the group after this?',
+          'Confirm the agreed next step and deadline before closing.'
+        ),
+        (
+          'Appreciate how organized you are on this. Thanks for the update!',
+          'Close warmly and offer help if anything else comes up.'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'telephone_conversation',
+      title: 'Telephone Conversation',
+      subtitle: 'Greet, confirm details, take messages, and close professionally.',
+      categoryKey: 'telephone',
+      difficulty: 'Beginner',
+      roleLabel: 'Caller',
+      openingLine:
+          'Hello, good afternoon! May I speak with the coordinator regarding my appointment tomorrow?',
+      openingTip:
+          'State your name, acknowledge the request, and ask a clarifying question politely.',
+      starterReplies: [
+        'Good afternoon, you are speaking with the desk. May I have your name?',
+        'Of course. Let me check the schedule for you right away.',
+        'Could you please share your reference number so I can assist you?',
+      ],
+      followUpBank: [
+        (
+          'Yes, my name is Arun and my appointment is scheduled for 11:00 AM. Could we move it to Friday?',
+          'Check options calmly and offer two specific times.'
+        ),
+        (
+          'Would Friday at 2:00 PM still be available? I would really appreciate it.',
+          'Repeat the date and time once clearly to avoid confusion.'
+        ),
+        (
+          'Perfect, thank you so much! Will I receive a confirmation message?',
+          'State clearly what happens next and ask if anything else is needed.'
+        ),
+        (
+          'That is everything I needed. Thank you for your help, goodbye!',
+          'End the phone call politely with a warm farewell.'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'shopping_conversation',
+      title: 'Shopping Conversation',
+      subtitle: 'Ask about sizes, prices, discounts, and return policies.',
+      categoryKey: 'shopping',
+      difficulty: 'Beginner',
+      roleLabel: 'Store Assistant',
+      openingLine:
+          'Welcome in! Are you looking for something specific today, or just browsing?',
+      openingTip:
+          'Use "I am looking for..." or "Could you show me..." for polite requests.',
+      starterReplies: [
+        'Hi! I am looking for a formal shirt for an upcoming interview.',
+        'Could you tell me where I can find wireless headphones?',
+        'I am just browsing for now, thank you.',
+      ],
+      followUpBank: [
+        (
+          'We have a great selection right over here! What size, color, or budget do you prefer?',
+          'Give clear preferences to narrow down choices easily.'
+        ),
+        (
+          'This option is currently twenty percent off and comes with a one-year warranty. Would you like to try it?',
+          'Ask about fit, return policy, or payment options politely.'
+        ),
+        (
+          'Certainly! You can exchange it within 14 days as long as you keep the receipt. Shall I pack this for you?',
+          'Thank the assistant and confirm how you will pay.'
+        ),
+        (
+          'Thank you for shopping with us today! Here is your receipt. Have a wonderful day!',
+          'Give a friendly thank you and goodbye.'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'college_conversation',
+      title: 'College Conversation',
+      subtitle: 'Talk with professors, classmates, and project partners clearly.',
+      categoryKey: 'college',
+      difficulty: 'Beginner',
+      roleLabel: 'Professor',
+      openingLine:
+          'Hi there! Come on in. You mentioned wanting to discuss your semester project idea?',
+      openingTip:
+          'Be respectful and clear when summarizing your idea or asking for feedback.',
+      starterReplies: [
+        'Good morning, Professor. Yes, I wanted feedback on my project topic.',
+        'Thank you for meeting me. I am unsure how to narrow down my research scope.',
+        'Could I ask a question about the submission deadline?',
+      ],
+      followUpBank: [
+        (
+          'That is a very practical topic. What specific problem are you hoping your project will solve?',
+          'Explain your objective in one or two clear sentences.'
+        ),
+        (
+          'Good thinking. I recommend starting with a small working prototype before adding extra features.',
+          'Acknowledge advice politely and ask a follow-up question.'
+        ),
+        (
+          'The milestone review is next Wednesday. Please bring a short summary slide and demo notes.',
+          'Repeat the deadline to confirm you heard it accurately.'
+        ),
+        (
+          'Sounds like you are on the right track. Email me if you have any questions before then!',
+          'Thank the professor for their time and guidance.'
+        ),
+      ],
+    ),
+    AiScenario(
+      id: 'daily_life_conversation',
+      title: 'Daily Life Conversation',
+      subtitle: 'Practice relaxed small talk, plans, hobbies, and friendly replies.',
+      categoryKey: 'daily',
+      difficulty: 'Beginner',
+      roleLabel: 'Friend',
+      openingLine:
+          'Hey! Great to catch up with you. How has your week been going so far?',
+      openingTip:
+          'Share one brief highlight and ask an open question back to keep the chat natural.',
+      starterReplies: [
+        'Pretty busy with classes, but I am feeling good! How about you?',
+        'It has been great! I started practicing spoken English every morning.',
+        'A bit tiring, honestly, so I am looking forward to the weekend.',
+      ],
+      followUpBank: [
+        (
+          'Nice! Do you have any fun plans for the weekend, or are you planning to relax at home?',
+          'Keep small talk warm by sharing details about hobbies or plans.'
+        ),
+        (
+          'That sounds lovely! Have you watched any good movies or read anything interesting lately?',
+          'Use natural connectors like "Actually," or "To be honest,".'
+        ),
+        (
+          'I would definitely check that out! Maybe we could grab coffee sometime next week?',
+          'Accept or politely suggest another day to stay friendly.'
+        ),
+        (
+          'Awesome, it was really nice chatting with you! Take care and talk soon.',
+          'Wrap up naturally with a cheerful closing.'
+        ),
+      ],
+    ),
+  ];
+
+  static AiScenario? findScenario(String id) {
+    for (final s in scenarios) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
+  static AiReplyResult respond({
+    required String scenarioId,
+    required String userMessage,
+    required int turnIndex,
+  }) {
+    final lower = userMessage.trim().toLowerCase();
+
+    // Handle universal conversation intents first for natural feel.
+    if (RegExp(r'\b(bye|goodbye|see you|talk later|have to go|catch you later)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'It was great practicing with you! Keep speaking a few minutes every day, and have a wonderful day ahead. Goodbye!',
+        coachingTip: 'Warm closings leave a confident lasting impression.',
+      );
+    }
+
+    if (RegExp(r'\b(repeat|say that again|didn.?t catch|pardon|sorry what|speak slower)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'Of course! Let me say that more clearly. Take your time and feel free to ask whenever you want me to repeat or rephrase something.',
+        coachingTip:
+            'Asking someone to repeat politely is a strength in real conversations.',
+      );
+    }
+
+    if (RegExp(r'\b(thank you|thanks|appreciate)\b').hasMatch(lower) &&
+        turnIndex >= 2 &&
+        lower.split(RegExp(r'\s+')).length <= 7) {
+      return const AiReplyResult(
+        reply:
+            'You are very welcome! Is there anything else you would like to practice or talk about?',
+        coachingTip:
+            'Good politeness! Always check if the other person needs anything else.',
+      );
+    }
+
+    // Free Voice Conversation responses.
+    if (scenarioId == freeVoiceScenarioId) {
+      return _freeVoiceReply(lower, turnIndex);
+    }
+
+    // Scenario-specific contextual response.
+    final scenario = findScenario(scenarioId);
+    if (scenario == null) {
+      return _freeVoiceReply(lower, turnIndex);
+    }
+
+    if (scenarioId == 'job_interview') {
+      if (RegExp(r'\b(salary|pay|package|ctc)\b').hasMatch(lower)) {
+        return const AiReplyResult(
+          reply:
+              'That is a fair question. We offer a competitive range based on experience and we will share full details in the next round. What excites you most about this role?',
+          coachingTip:
+              'When discussing salary, stay calm, flexible, and focused on value.',
+        );
+      }
+      if (RegExp(r'\b(weakness|mistake|improve)\b').hasMatch(lower)) {
+        return const AiReplyResult(
+          reply:
+              'Self-awareness is very important to us. It helps to explain what steps you are taking to improve that skill.',
+          coachingTip: 'Pair any weakness with a concrete improvement habit.',
+        );
+      }
+    } else if (scenarioId == 'shopping_conversation') {
+      if (RegExp(r'\b(price|cost|how much|discount|expensive|cheap)\b')
+          .hasMatch(lower)) {
+        return const AiReplyResult(
+          reply:
+              'This item is forty-five dollars, and there is a ten percent student discount available today. Would you like to compare it with another option?',
+          coachingTip:
+              'Use "Could you tell me the price of..." for extra politeness.',
+        );
+      }
+      if (RegExp(r'\b(return|refund|exchange|warranty)\b').hasMatch(lower)) {
+        return const AiReplyResult(
+          reply:
+              'Yes, you can return or exchange it within 14 days with your receipt as long as it is unused.',
+          coachingTip:
+              'Clarifying return policies beforehand prevents misunderstandings.',
+        );
+      }
+    } else if (scenarioId == 'telephone_conversation') {
+      if (RegExp(r'\b(hold|wait|moment|minute)\b').hasMatch(lower)) {
+        return const AiReplyResult(
+          reply:
+              'Yes, of course, I do not mind holding for a moment. Thank you for letting me know.',
+          coachingTip: 'Always ask permission before putting a caller on hold.',
+        );
+      }
+      if (RegExp(r'\b(message|call back|voicemail|unavailable)\b')
+          .hasMatch(lower)) {
+        return const AiReplyResult(
+          reply:
+              'Please let them know Arun called about tomorrow’s appointment, and ask them to call me back at 555-0142.',
+          coachingTip: 'Repeat phone numbers slowly to prevent mistakes.',
+        );
+      }
+    }
+
+    final bank = scenario.followUpBank;
+    final entry = bank[turnIndex % bank.length];
+    return AiReplyResult(reply: entry.$1, coachingTip: entry.$2);
+  }
+
+  static AiReplyResult _freeVoiceReply(String lower, int turnIndex) {
+    if (RegExp(r'\b(hello|hi|hey|good morning|good afternoon|good evening)\b')
+        .hasMatch(lower) && turnIndex == 0) {
+      return const AiReplyResult(
+        reply:
+            'Hello! It is great to hear your voice. How are you doing today, and what would you like to talk about?',
+        coachingTip:
+            'Try answering with a short feeling plus one topic you want to discuss.',
+      );
+    }
+    if (RegExp(r'\b(my name is|i am|i.?m)\b').hasMatch(lower) &&
+        RegExp(r'\b(student|college|studying|work|engineer|developer|teacher)\b')
+            .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'Nice to meet you! That sounds like an exciting path. What do you enjoy most about your studies or work right now?',
+        coachingTip:
+            'Follow up with specific verbs like "build", "learn", "design", or "manage".',
+      );
+    }
+    if (RegExp(r'\b(how are you|how is it going|how do you do)\b').hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'I am doing great, thank you for asking! Tell me about one thing that went well for you today.',
+        coachingTip:
+            'Asking "How are you?" back keeps a conversation balanced and warm.',
+      );
+    }
+    if (RegExp(r'\b(interview|job|career|resume)\b').hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'Interview practice is a great choice! Imagine I am your interviewer: what is one project you are proud of?',
+        coachingTip:
+            'Highlight your personal contribution using "I designed" or "I led".',
+      );
+    }
+    if (RegExp(r'\b(phone|call|calling|caller|voicemail)\b').hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'Telephone English gets much easier with rhythm. Try greeting, stating your name, and asking how you can help in one smooth line.',
+        coachingTip: 'Keep your pace calm and articulate names slowly on calls.',
+      );
+    }
+    if (RegExp(r'\b(college|class|exam|professor|university|campus)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'Campus life gives you so many chances to practice speaking! Are you preparing for a presentation, group project, or exam?',
+        coachingTip:
+            'Use transition phrases like "First of all," and "In addition,". ',
+      );
+    }
+    if (RegExp(r'\b(hobby|hobbies|music|movie|sport|game|travel|book|read)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'That sounds really fun! How did you first get interested in that?',
+        coachingTip:
+            'Share a short story in the past tense ("I started because...").',
+      );
+    }
+    if (RegExp(r'\b(weather|rain|hot|cold|sunny)\b').hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'Weather is a classic way to start a polite conversation! Do you prefer rainy days or sunny weather?',
+        coachingTip: 'Follow small talk with a light, easy-to-answer question.',
+      );
+    }
+    if (RegExp(r'\b(nervous|scared|difficult|hard|shy|mistake)\b')
+        .hasMatch(lower)) {
+      return const AiReplyResult(
+        reply:
+            'It is completely normal to feel nervous at first. Making small mistakes means you are actively learning—keep going, you are doing great!',
+        coachingTip:
+            'Pause for one second before speaking to keep your tone steady.',
+      );
+    }
+
+    const prompts = [
+      AiReplyResult(
+        reply:
+            'I hear you clearly! Could you tell me a little more about that in one or two extra sentences?',
+        coachingTip:
+            'Expanding your answers builds fluency faster than one-word replies.',
+      ),
+      AiReplyResult(
+        reply:
+            'That is an interesting point. How would you explain that to a classmate or colleague over the phone?',
+        coachingTip:
+            'Try using linking words like "because", "however", and "for example".',
+      ),
+      AiReplyResult(
+        reply:
+            'Nice phrasing! Let us continue: what is your next goal for improving your English communication this week?',
+        coachingTip: 'Set small daily goals like 5 new words or 1 short call.',
+      ),
+      AiReplyResult(
+        reply:
+            'Great practice! If you want a structured challenge, try saying that again in a more formal, workplace-friendly way.',
+        coachingTip:
+            'Formal alternatives often replace "can you" with "could you please".',
+      ),
+    ];
+    return prompts[turnIndex % prompts.length];
+  }
+}

@@ -1,11 +1,11 @@
 {
-    "name": "calloralang",
-    "short_name": "calloralang",
+    "name": "CalloraLang",
+    "short_name": "CalloraLang",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F6F7FC",
+    "theme_color": "#2B1963",
+    "description": "Offline-first telephone conversation practice with guided topics, phrase banks, and interactive call simulations.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

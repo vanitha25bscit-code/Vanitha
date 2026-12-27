@@ -2,18 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:calloralang/main.dart';
+import 'package:calloralang/services/progress_repository.dart';
 
 void main() {
-  testWidgets('CalloraLang shell shows 4 tabs and switches views',
+  testWidgets('CalloraLang shell shows 5 tabs and switches views',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const CalloraLangApp());
+    await tester.pumpWidget(
+      CalloraLangApp(
+        store: InMemoryProgressStore(),
+        startAsGuest: true,
+      ),
+    );
+    await tester.pumpAndSettle();
 
     // Initial Home tab content.
     expect(find.text('CalloraLang'), findsOneWidget);
     expect(find.text('Speak clearly on every phone call.'), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(4));
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
 
     final navBar = find.byType(NavigationBar);
+
+    // Switch to Voice tab.
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Voice')));
+    await tester.pumpAndSettle();
+    expect(find.text('Voice Studio'), findsOneWidget);
 
     // Switch to Topics tab.
     await tester.tap(find.descendant(of: navBar, matching: find.text('Topics')));
@@ -34,7 +46,13 @@ void main() {
 
   testWidgets('Theme toggle switches MaterialApp between light and dark',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const CalloraLangApp());
+    await tester.pumpWidget(
+      CalloraLangApp(
+        store: InMemoryProgressStore(),
+        startAsGuest: true,
+      ),
+    );
+    await tester.pumpAndSettle();
 
     final initialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(initialApp.themeMode, ThemeMode.system);
@@ -42,12 +60,14 @@ void main() {
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Dark'), 250);
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
 
     final darkApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(darkApp.themeMode, ThemeMode.dark);
 
+    await tester.scrollUntilVisible(find.text('Light'), 250);
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
 

@@ -1,121 +1,261 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/curriculum_data.dart';
+import '../data/learning_data.dart';
 import '../models/topic_models.dart';
 import '../services/progress_repository.dart';
+import '../services/voice_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/design_elements.dart';
 import '../widgets/stat_summary_card.dart';
 
-/// Home overview screen introducing CalloraLang and quick navigation actions.
+/// Milk & Dark Chocolate dashboard with welcome greeting, Voice Conversation,
+/// AI Practice, Daily Vocabulary, Daily Phrase, Learning Progress, and Profile.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.repository,
     required this.onExploreTopics,
     required this.onStartPractice,
+    this.ttsController,
+    this.userName = 'Learner',
+    this.onOpenVoice,
+    this.onViewProgress,
+    this.onOpenVocabulary,
+    this.onOpenSpeakingPractice,
+    this.onOpenProfile,
     this.onOpenTopic,
   });
 
   final ProgressRepository repository;
+  final TtsController? ttsController;
+  final String userName;
   final VoidCallback onExploreTopics;
   final VoidCallback onStartPractice;
+  final VoidCallback? onOpenVoice;
+  final VoidCallback? onViewProgress;
+  final VoidCallback? onOpenVocabulary;
+  final VoidCallback? onOpenSpeakingPractice;
+  final VoidCallback? onOpenProfile;
   final ValueChanged<ConversationTopic>? onOpenTopic;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final semantic = context.semanticColors;
     final progress = repository.state;
-    final phrase = dailyPhrase(DateTime.now());
+    final today = DateTime.now();
+    final phrase = dailyPhrase(today);
+    final dailyWord = dailyVocabularyWord(today);
     final recommendedTopic = nextRecommendedTopic(progress.completedTopicIds);
     final category = categoryForTopic(recommendedTopic);
+    final categoryKey = category?.categoryKey ?? '';
+    final categoryAccent = semantic.accentForCategory(categoryKey);
+    final categoryContainer = semantic.containerForCategory(categoryKey);
+
+    final topicRatio = curriculumTopics.isEmpty
+        ? 0.0
+        : progress.completedTopicsCount / curriculumTopics.length;
+    final phraseRatio = allCurriculumPhrases.isEmpty
+        ? 0.0
+        : progress.learnedPhrasesCount / allCurriculumPhrases.length;
+    final wordRatio = dailyVocabularyWords.isEmpty
+        ? 0.0
+        : progress.learnedWordsCount / dailyVocabularyWords.length;
+    final overallMastery =
+        (topicRatio * 0.45) + (phraseRatio * 0.3) + (wordRatio * 0.25);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                colorScheme.primary,
-                colorScheme.primary.withValues(alpha: 0.82),
+        FadeSlideEntrance(
+          child: GradientHeroBanner(
+            gradient: semantic.heroGradient,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                HeroBadgePill(
+                  icon: Icons.phone_in_talk_rounded,
+                  label: 'WELCOME BACK, ${userName.toUpperCase()}',
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Speak clearly on every phone call.',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                    letterSpacing: -0.55,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Practice real English conversations with your voice, build daily vocabulary, and track every milestone offline.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.87),
+                    height: 1.48,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: onOpenVoice ?? onStartPractice,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFF7E8D8),
+                        foregroundColor: const Color(0xFF2E170B),
+                        minimumSize: const Size(0, 46),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                      ),
+                      icon: const Icon(Icons.mic_rounded, size: 18),
+                      label: const Text('Voice Conversation'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onExploreTopics,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.white.withValues(alpha: 0.1),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.42),
+                        ),
+                        minimumSize: const Size(0, 46),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                      ),
+                      icon: const Icon(Icons.menu_book_rounded, size: 18),
+                      label: const Text('Browse Topics'),
+                    ),
+                  ],
+                ),
               ],
             ),
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: colorScheme.onPrimary.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  'OFFLINE TELEPHONE PRACTICE',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onPrimary,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Speak clearly on every phone call.',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: colorScheme.onPrimary,
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Explore organized call scenarios, follow topic-specific guidance, and practice natural replies at your own pace.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onPrimary.withValues(alpha: 0.9),
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: onExploreTopics,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colorScheme.onPrimary,
-                      foregroundColor: colorScheme.primary,
-                    ),
-                    icon: const Icon(Icons.menu_book_rounded, size: 18),
-                    label: const Text('Browse Topics'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: onStartPractice,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onPrimary,
-                      side: BorderSide(
-                        color: colorScheme.onPrimary.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    icon: const Icon(Icons.phone_forwarded_rounded, size: 18),
-                    label: const Text('Start Practice'),
-                  ),
-                ],
-              ),
-            ],
           ),
         ),
         const SizedBox(height: 22),
-        Text(
-          'Your Learning Snapshot',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+
+        // Quick Feature Grid
+        SectionHeader(
+          title: 'Learning Studio',
+          subtitle: 'Jump straight into your daily English practice',
+          accentColor: semantic.milkChocolate,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _DashboardTile(
+                icon: Icons.mic_rounded,
+                title: 'Voice Chat',
+                subtitle: 'Live STT + TTS',
+                accent: semantic.darkChocolate,
+                container: semantic.infoContainer,
+                onTap: onOpenVoice ?? onStartPractice,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _DashboardTile(
+                icon: Icons.psychology_outlined,
+                title: 'AI Practice',
+                subtitle: '6 roleplay scenes',
+                accent: semantic.caramel,
+                container: semantic.violetContainer,
+                onTap: onStartPractice,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _DashboardTile(
+                icon: Icons.auto_stories_outlined,
+                title: 'Vocabulary',
+                subtitle: 'Words & sentences',
+                accent: semantic.teal,
+                container: semantic.successContainer,
+                onTap: onOpenVocabulary ?? onExploreTopics,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _DashboardTile(
+                icon: Icons.record_voice_over_outlined,
+                title: 'Pronunciation',
+                subtitle: 'Listen & repeat',
+                accent: semantic.coral,
+                container: semantic.coralContainer,
+                onTap: onOpenSpeakingPractice ?? onStartPractice,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+
+        // Learning Progress Snapshot
+        SectionHeader(
+          title: 'Your Learning Snapshot',
+          subtitle: 'Offline progress across modules, phrases & words',
+          accentColor: semantic.caramel,
+        ),
+        const SizedBox(height: 12),
+        PremiumSurfaceCard(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          onTap: onViewProgress,
+          child: Row(
+            children: [
+              AnimatedProgressRing(
+                value: overallMastery,
+                size: 64,
+                strokeWidth: 6.5,
+                activeColor: semantic.milkChocolate,
+                trackColor: semantic.cardBorder,
+                gradientColors: [
+                  semantic.darkChocolate,
+                  semantic.milkChocolate,
+                  semantic.teal,
+                ],
+                center: Text(
+                  '${(overallMastery * 100).round()}%',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Course Mastery',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${progress.completedTopicsCount} topics · ${progress.learnedWordsCount} words · ${progress.conversationSessionsCount} voice chats saved',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: semantic.textMuted,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (onViewProgress != null)
+                Icon(Icons.chevron_right_rounded, color: semantic.textMuted),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -125,217 +265,372 @@ class HomeScreen extends StatelessWidget {
               child: StatSummaryCard(
                 icon: Icons.task_alt_rounded,
                 label: 'Topics',
-                value: '${progress.completedTopicsCount}/${curriculumTopics.length}',
+                value:
+                    '${progress.completedTopicsCount}/${curriculumTopics.length}',
                 caption: 'completed',
+                accentColor: semantic.milkChocolate,
+                progressValue: topicRatio,
+                onTap: onExploreTopics,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: StatSummaryCard(
-                icon: Icons.forum_outlined,
-                label: 'Phrases',
-                value: '${progress.learnedPhrasesCount}',
-                caption: 'of ${allCurriculumPhrases.length} learned',
+                icon: Icons.auto_stories_outlined,
+                label: 'Words',
+                value: '${progress.learnedWordsCount}',
+                caption: 'of ${dailyVocabularyWords.length} learned',
+                accentColor: semantic.teal,
+                progressValue: wordRatio,
+                onTap: onOpenVocabulary ?? onViewProgress,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: StatSummaryCard(
-                icon: Icons.record_voice_over_outlined,
-                label: 'Practice',
-                value: '${progress.practiceSessionsCount}',
-                caption: 'sessions saved',
+                icon: Icons.mic_none_rounded,
+                label: 'Spoken',
+                value: '${progress.practicedPhrasesCount}',
+                caption: 'drills done',
+                accentColor: semantic.coral,
+                progressValue: progress.practicedPhrasesCount == 0
+                    ? 0
+                    : (progress.practicedPhrasesCount / 12).clamp(0.15, 1.0),
+                onTap: onOpenSpeakingPractice ?? onStartPractice,
               ),
             ),
           ],
         ),
         const SizedBox(height: 22),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CircleAvatar(
-                  backgroundColor: colorScheme.primaryContainer,
-                  foregroundColor: colorScheme.onPrimaryContainer,
-                  child: const Icon(Icons.lightbulb_outline_rounded),
+
+        // Daily English Word
+        PremiumSurfaceCard(
+          accentColor: semantic.teal,
+          padding: const EdgeInsets.fromLTRB(20, 16, 16, 14),
+          onTap: onOpenVocabulary,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AccentIconBadge(
+                    icon: Icons.auto_stories_rounded,
+                    color: semantic.teal,
+                    backgroundColor: semantic.successContainer,
+                    size: 38,
+                    iconSize: 19,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Daily English Word',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: semantic.teal,
+                          ),
+                        ),
+                        Text(
+                          '${dailyWord.word}  ·  ${dailyWord.phonetic}',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (ttsController != null)
+                    IconButton(
+                      tooltip: 'Listen to daily word',
+                      onPressed: () {
+                        ttsController!.speak(
+                          '${dailyWord.word}. ${dailyWord.example}',
+                          id: 'daily_word',
+                          rate: progress.speechRate,
+                        );
+                      },
+                      icon: Icon(
+                        Icons.volume_up_rounded,
+                        color: semantic.teal,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(dailyWord.meaning, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 4),
+              Text(
+                '"${dailyWord.example}"',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: semantic.textMuted,
                 ),
-                const SizedBox(width: 14),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Daily Telephone Phrase
+        PremiumSurfaceCard(
+          accentColor: semantic.caramel,
+          padding: const EdgeInsets.fromLTRB(20, 16, 16, 14),
+          onTap: () {
+            final sourceTopic = findTopicById(phrase.topicId);
+            if (sourceTopic != null) {
+              (onOpenTopic ?? (_) => onExploreTopics())(sourceTopic);
+            } else {
+              onExploreTopics();
+            }
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AccentIconBadge(
+                    icon: Icons.format_quote_rounded,
+                    color: semantic.caramel,
+                    backgroundColor: semantic.violetContainer,
+                    size: 38,
+                    iconSize: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Daily Telephone Phrase',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (ttsController != null)
+                    IconButton(
+                      tooltip: 'Listen to daily phrase',
+                      onPressed: () {
+                        ttsController!.speak(
+                          phrase.phrase,
+                          id: 'daily_phrase',
+                          rate: progress.speechRate,
+                        );
+                      },
+                      icon: Icon(
+                        Icons.volume_up_rounded,
+                        color: semantic.caramel,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: semantic.violetContainer.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Text(
+                  '"${phrase.phrase}"',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      phrase.meaning,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: semantic.textMuted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'View in topic',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: semantic.caramel,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 14,
+                    color: semantic.caramel,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Quick Resume Card
+        PremiumSurfaceCard(
+          accentColor: categoryAccent,
+          padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AccentIconBadge(
+                    icon: iconForCategory(categoryKey),
+                    color: categoryAccent,
+                    backgroundColor: categoryContainer,
+                    size: 38,
+                    iconSize: 19,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'QUICK RESUME',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: categoryAccent,
+                          ),
+                        ),
+                        Text(
+                          recommendedTopic.title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                recommendedTopic.overview,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => (onOpenTopic ?? (_) => onExploreTopics())(
+                    recommendedTopic,
+                  ),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: const Text('Open Topic'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (onOpenProfile != null) ...[
+          const SizedBox(height: 14),
+          PremiumSurfaceCard(
+            onTap: onOpenProfile,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            child: Row(
+              children: [
+                AccentIconBadge(
+                  icon: Icons.settings_outlined,
+                  color: semantic.milkChocolate,
+                  size: 38,
+                  iconSize: 19,
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Daily Telephone Phrase',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        'Profile & Settings',
+                        style: theme.textTheme.titleSmall,
                       ),
-                      const SizedBox(height: 4),
                       Text(
-                        '"${phrase.phrase}"',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontStyle: FontStyle.italic,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${phrase.meaning} ${phrase.usageContext}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Chip(
-                        visualDensity: VisualDensity.compact,
-                        label: Text(phrase.politenessLevel.label),
+                        'Theme, voice speed, account & API info',
+                        style: theme.textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
+                Icon(Icons.chevron_right_rounded, color: semantic.textMuted),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.play_arrow_rounded,
-                      size: 18,
-                      color: colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Quick Resume',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  recommendedTopic.title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  recommendedTopic.overview,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.category_outlined, size: 15),
-                      label: Text(category?.title ?? 'Telephone Practice'),
-                    ),
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.signal_cellular_alt_outlined,
-                          size: 15),
-                      label: Text(recommendedTopic.difficulty),
-                    ),
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.quiz_outlined, size: 15),
-                      label: Text(
-                        '${recommendedTopic.practicePrompts.length} prompts',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: () => (onOpenTopic ?? (_) => onExploreTopics())(
-                      recommendedTopic,
-                    ),
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    label: const Text('Open Topic'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'How CalloraLang Works',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const _StepRow(
-                  number: '1',
-                  text: 'Pick a real-world telephone scenario from Topics.',
-                ),
-                const SizedBox(height: 8),
-                const _StepRow(
-                  number: '2',
-                  text: 'Read etiquette tips, example dialogues, and key phrases.',
-                ),
-                const SizedBox(height: 8),
-                const _StepRow(
-                  number: '3',
-                  text: 'Practice replies interactively and track completed calls.',
-                ),
-              ],
-            ),
-          ),
-        ),
+        ],
       ],
     );
   }
 }
 
-class _StepRow extends StatelessWidget {
-  const _StepRow({required this.number, required this.text});
+class _DashboardTile extends StatelessWidget {
+  const _DashboardTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.container,
+    required this.onTap,
+  });
 
-  final String number;
-  final String text;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final Color container;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 12,
-          backgroundColor: colorScheme.secondaryContainer,
-          foregroundColor: colorScheme.onSecondaryContainer,
-          child: Text(
-            number,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+
+    return PremiumSurfaceCard(
+      padding: const EdgeInsets.all(14),
+      borderRadius: 18,
+      onTap: onTap,
+      child: Row(
+        children: [
+          AccentIconBadge(
+            icon: icon,
+            color: accent,
+            backgroundColor: container,
+            size: 40,
+            iconSize: 20,
+            borderRadius: 12,
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Text(text)),
-      ],
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 11,
+                    color: semantic.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
