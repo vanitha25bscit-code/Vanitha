@@ -264,6 +264,49 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+              SectionHeader(
+                title: 'Learning Summary',
+                subtitle: 'Your completed lessons and speaking activity',
+                accentColor: semantic.teal,
+              ),
+              const SizedBox(height: 10),
+              PremiumSurfaceCard(
+                key: const ValueKey('progress_learning_summary_card'),
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    _SummaryProgressRow(
+                      icon: Icons.task_alt_rounded,
+                      label: 'Completed Lessons',
+                      valueText:
+                          '${progress.completedTopicsCount} / ${curriculumTopics.length}',
+                      progress: topicRatio,
+                      color: semantic.milkChocolate,
+                    ),
+                    const SizedBox(height: 14),
+                    _SummaryProgressRow(
+                      icon: Icons.mic_rounded,
+                      label: 'Speaking Practice',
+                      valueText:
+                          '${progress.practicedPhrasesCount} drills · ${progress.conversationSessionsCount} chats',
+                      progress: progress.practicedPhrasesCount == 0
+                          ? 0
+                          : (progress.practicedPhrasesCount / 12)
+                              .clamp(0.1, 1.0),
+                      color: semantic.coral,
+                    ),
+                    const SizedBox(height: 14),
+                    _SummaryProgressRow(
+                      icon: Icons.trending_up_rounded,
+                      label: 'Overall Learning Progress',
+                      valueText: '${(overallMastery * 100).round()}%',
+                      progress: overallMastery,
+                      color: semantic.teal,
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 14),
               if (widget.onOpenProfile != null) ...[
                 Builder(
@@ -974,6 +1017,62 @@ class _EmptyState extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SummaryProgressRow extends StatelessWidget {
+  const _SummaryProgressRow({
+    required this.icon,
+    required this.label,
+    required this.valueText,
+    required this.progress,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final String valueText;
+  final double progress;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Text(
+              valueText,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: semantic.textMuted,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        AnimatedGradientBar(
+          value: progress,
+          height: 6,
+          colors: [color],
+        ),
+      ],
     );
   }
 }
