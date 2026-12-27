@@ -65,6 +65,15 @@ class HomeScreen extends StatelessWidget {
     final overallMastery =
         (topicRatio * 0.45) + (phraseRatio * 0.3) + (wordRatio * 0.25);
 
+    const topicGoal = 1;
+    const wordGoal = 3;
+    const speakingGoal = 2;
+    final topicDone = progress.completedTopicsCount >= topicGoal;
+    final wordsDone = progress.learnedWordsCount >= wordGoal;
+    final speakingDone = progress.practicedPhrasesCount >= speakingGoal;
+    final goalsCompleted =
+        (topicDone ? 1 : 0) + (wordsDone ? 1 : 0) + (speakingDone ? 1 : 0);
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
@@ -140,10 +149,10 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 22),
 
-        // Quick Feature Grid
+        // Learning Categories Grid
         SectionHeader(
-          title: 'Learning Studio',
-          subtitle: 'Jump straight into your daily English practice',
+          title: 'Learning Categories',
+          subtitle: 'Choose what you want to practice today',
           accentColor: semantic.milkChocolate,
         ),
         const SizedBox(height: 12),
@@ -200,9 +209,64 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 22),
 
+        // Daily Goals
+        SectionHeader(
+          title: 'Daily Goals',
+          subtitle: 'Small steps to build your English habit',
+          accentColor: semantic.teal,
+          trailing: MetaPill(
+            label: '$goalsCompleted of 3 done',
+            backgroundColor: goalsCompleted == 3
+                ? semantic.successContainer
+                : semantic.subtleSurface,
+            foregroundColor:
+                goalsCompleted == 3 ? semantic.teal : semantic.textMuted,
+          ),
+        ),
+        const SizedBox(height: 12),
+        PremiumSurfaceCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            children: [
+              _DailyGoalRow(
+                label: 'Complete a topic',
+                progressText:
+                    '${progress.completedTopicsCount.clamp(0, topicGoal)}/$topicGoal',
+                value:
+                    (progress.completedTopicsCount / topicGoal).clamp(0.0, 1.0),
+                done: topicDone,
+                color: semantic.milkChocolate,
+                onTap: onExploreTopics,
+              ),
+              const SizedBox(height: 14),
+              _DailyGoalRow(
+                label: 'Learn new words',
+                progressText:
+                    '${progress.learnedWordsCount.clamp(0, wordGoal)}/$wordGoal',
+                value: (progress.learnedWordsCount / wordGoal).clamp(0.0, 1.0),
+                done: wordsDone,
+                color: semantic.teal,
+                onTap: onOpenVocabulary ?? onViewProgress,
+              ),
+              const SizedBox(height: 14),
+              _DailyGoalRow(
+                label: 'Practice spoken phrases',
+                progressText:
+                    '${progress.practicedPhrasesCount.clamp(0, speakingGoal)}/$speakingGoal',
+                value: (progress.practicedPhrasesCount / speakingGoal)
+                    .clamp(0.0, 1.0),
+                done: speakingDone,
+                color: semantic.caramel,
+                onTap: onOpenSpeakingPractice ?? onStartPractice,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+
         // Learning Progress Snapshot
         SectionHeader(
-          title: 'Your Learning Snapshot',
+          title: 'Your Progress',
           subtitle: 'Offline progress across modules, phrases & words',
           accentColor: semantic.caramel,
         ),
@@ -563,6 +627,78 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _DailyGoalRow extends StatelessWidget {
+  const _DailyGoalRow({
+    required this.label,
+    required this.progressText,
+    required this.value,
+    required this.done,
+    required this.color,
+    this.onTap,
+  });
+
+  final String label;
+  final String progressText;
+  final double value;
+  final bool done;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                done
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 18,
+                color: done ? semantic.teal : semantic.textMuted,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: done
+                        ? semantic.textMuted
+                        : theme.colorScheme.onSurface,
+                    decoration: done ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+              ),
+              Text(
+                progressText,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: done ? semantic.teal : semantic.textMuted,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          AnimatedGradientBar(
+            value: value,
+            height: 6,
+            colors: [done ? semantic.teal : color],
+          ),
+        ],
+      ),
     );
   }
 }
